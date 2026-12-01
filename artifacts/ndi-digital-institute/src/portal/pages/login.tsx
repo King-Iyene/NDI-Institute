@@ -1,79 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "../auth-context";
-import { Eye, EyeOff, ArrowRight } from "lucide-react";
-import ndiLogo from "@assets/ndi_logo_1788802126831.jpeg";
-
-const LOGIN_IMAGE = "https://images.unsplash.com/photo-1531545514256-b1400bc00f31?w=1920&q=80";
-const REGISTER_IMAGE = "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=1920&q=80";
-
-function AuthShell({ children, image }: { children: React.ReactNode; image?: string }) {
-  return (
-    <div className="flex min-h-screen bg-white">
-      {/* Form side */}
-      <div className="flex flex-1 flex-col justify-center px-6 py-10 sm:px-12 lg:px-20 xl:px-28">
-        <div className="mx-auto w-full max-w-[400px]">
-          <Link href="/" className="inline-flex items-center gap-3 mb-12 group">
-            <img src={ndiLogo} alt="NDI" className="h-8 rounded" />
-            <span className="text-sm font-semibold text-gray-900">NDI Digital Institute</span>
-          </Link>
-          {children}
-        </div>
-      </div>
-
-      {/* Image side */}
-      <div className="hidden lg:block lg:w-[48%] relative overflow-hidden m-3 rounded-2xl">
-        <img
-          src={image || LOGIN_IMAGE}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-8">
-          <p className="text-white/90 text-base font-medium leading-relaxed max-w-md">
-            "Education is the passport to the future, for tomorrow belongs to those who prepare for it today."
-          </p>
-          <p className="text-white/50 text-sm mt-2">NDI Digital Institute, Port Harcourt</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FormInput({ label, id, type = "text", value, onChange, placeholder, autoComplete, children }: {
-  label: string; id: string; type?: string; value: string; onChange: (v: string) => void;
-  placeholder?: string; autoComplete?: string; children?: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="block text-[13px] font-medium text-gray-600 mb-1.5">{label}</label>
-      <div className="relative">
-        <input
-          id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder} autoComplete={autoComplete}
-          className="w-full h-11 rounded-lg border border-gray-300 bg-white px-3.5 text-[14px] text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-[#FF6A2B] focus:ring-2 focus:ring-[#FF6A2B]/15"
-        />
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function ErrorBox({ message }: { message: string }) {
-  if (!message) return null;
-  return (
-    <div className="mb-5 rounded-lg bg-red-50 border border-red-100 px-4 py-3 text-[13px] text-red-600 flex items-start gap-2">
-      <span className="shrink-0">&#9888;&#65039;</span>{message}
-    </div>
-  );
-}
 
 export function LoginPage() {
   const [, navigate] = useLocation();
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -93,43 +26,65 @@ export function LoginPage() {
   }
 
   return (
-    <AuthShell>
-      <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
-      <p className="mt-1 text-sm text-gray-500">Sign in to your account</p>
+    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#07140F" }}>
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold tracking-tight" style={{ color: "#F2EFE7" }}>NDI Portal</h1>
+          <p className="mt-2 text-sm" style={{ color: "#F2EFE7", opacity: 0.6 }}>Niger Delta Institute of Digital Technology</p>
+        </div>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-        <ErrorBox message={error} />
+        <div className="rounded-xl border p-8" style={{ background: "#0D2119", borderColor: "rgba(242,239,231,0.1)" }}>
+          <h2 className="text-xl font-semibold mb-6" style={{ color: "#F2EFE7" }}>Sign in to your account</h2>
 
-        <FormInput label="Email" id="email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" />
-
-        <FormInput label="Password" id="password" type={showPw ? "text" : "password"} value={password} onChange={setPassword} placeholder="Enter your password" autoComplete="current-password">
-          <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" tabIndex={-1}>
-            {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        </FormInput>
-
-        <button
-          type="submit" disabled={loading}
-          className="w-full h-11 rounded-lg text-[14px] font-semibold text-white transition-all disabled:opacity-50 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.99]"
-          style={{ background: "#FF6A2B" }}
-        >
-          {loading ? (
-            <span className="flex items-center gap-2"><span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> Signing in...</span>
-          ) : (
-            <>Sign in <ArrowRight size={15} /></>
+          {error && (
+            <div className="mb-4 rounded-lg px-4 py-3 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.2)" }}>
+              {error}
+            </div>
           )}
-        </button>
-      </form>
 
-      <p className="mt-8 text-center text-[13px] text-gray-500">
-        Don't have an account?{" "}
-        <Link href="/portal/register" className="font-semibold text-[#FF6A2B] hover:underline">Create one</Link>
-      </p>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-1.5" style={{ color: "#F2EFE7", opacity: 0.8 }}>Email</label>
+              <input
+                type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com" autoComplete="email"
+                className="w-full h-10 rounded-md border px-3 text-sm outline-none transition-colors placeholder:opacity-40"
+                style={{ background: "rgba(242,239,231,0.05)", borderColor: "rgba(242,239,231,0.15)", color: "#F2EFE7" }}
+              />
+            </div>
 
-      <p className="mt-4 text-center text-xs text-gray-400">
-        <Link href="/" className="hover:text-gray-600 transition-colors">&larr; Back to website</Link>
-      </p>
-    </AuthShell>
+            <div>
+              <label className="block text-sm font-medium mb-1.5" style={{ color: "#F2EFE7", opacity: 0.8 }}>Password</label>
+              <input
+                type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••" autoComplete="current-password"
+                className="w-full h-10 rounded-md border px-3 text-sm outline-none transition-colors placeholder:opacity-40"
+                style={{ background: "rgba(242,239,231,0.05)", borderColor: "rgba(242,239,231,0.15)", color: "#F2EFE7" }}
+              />
+            </div>
+
+            <button
+              type="submit" disabled={loading}
+              className="w-full h-10 rounded-md text-sm font-medium transition-colors disabled:opacity-50"
+              style={{ background: "#FF6A2B", color: "#fff" }}
+            >
+              {loading ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-6" style={{ borderTop: "1px solid rgba(242,239,231,0.1)" }}>
+            <p className="text-sm text-center" style={{ color: "#F2EFE7", opacity: 0.6 }}>
+              Don't have an account?{" "}
+              <Link href="/portal/register" className="font-medium" style={{ color: "#FF6A2B" }}>Create one</Link>
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-6 text-center text-xs" style={{ color: "#F2EFE7", opacity: 0.3 }}>
+          <Link href="/" style={{ color: "inherit" }}>&larr; Back to website</Link>
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -141,7 +96,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -164,50 +118,102 @@ export function RegisterPage() {
     }
   }
 
+  const inputStyle = {
+    background: "rgba(242,239,231,0.05)",
+    borderColor: "rgba(242,239,231,0.15)",
+    color: "#F2EFE7",
+  };
+
   return (
-    <AuthShell image={REGISTER_IMAGE}>
-      <h1 className="text-2xl font-bold text-gray-900">Create your account</h1>
-      <p className="mt-1 text-sm text-gray-500">Start your learning journey today</p>
-
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-        <ErrorBox message={error} />
-
-        <div className="grid grid-cols-2 gap-3">
-          <FormInput label="First name" id="firstName" value={firstName} onChange={setFirstName} placeholder="Amara" autoComplete="given-name" />
-          <FormInput label="Last name" id="lastName" value={lastName} onChange={setLastName} placeholder="Okafor" autoComplete="family-name" />
+    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#07140F" }}>
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold tracking-tight" style={{ color: "#F2EFE7" }}>NDI Portal</h1>
+          <p className="mt-2 text-sm" style={{ color: "#F2EFE7", opacity: 0.6 }}>Create your student account</p>
         </div>
 
-        <FormInput label="Email" id="regEmail" type="email" value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" />
+        <div className="rounded-xl border p-8" style={{ background: "#0D2119", borderColor: "rgba(242,239,231,0.1)" }}>
+          <h2 className="text-xl font-semibold mb-6" style={{ color: "#F2EFE7" }}>Register</h2>
 
-        <FormInput label="Password" id="regPassword" type={showPw ? "text" : "password"} value={password} onChange={setPassword} placeholder="At least 6 characters" autoComplete="new-password">
-          <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" tabIndex={-1}>
-            {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        </FormInput>
-
-        <FormInput label="Confirm password" id="confirmPassword" type={showPw ? "text" : "password"} value={confirmPassword} onChange={setConfirmPassword} placeholder="Re-enter your password" autoComplete="new-password" />
-
-        <button
-          type="submit" disabled={loading}
-          className="w-full h-11 rounded-lg text-[14px] font-semibold text-white transition-all disabled:opacity-50 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.99]"
-          style={{ background: "#FF6A2B" }}
-        >
-          {loading ? (
-            <span className="flex items-center gap-2"><span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> Creating account...</span>
-          ) : (
-            <>Create account <ArrowRight size={15} /></>
+          {error && (
+            <div className="mb-4 rounded-lg px-4 py-3 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.2)" }}>
+              {error}
+            </div>
           )}
-        </button>
-      </form>
 
-      <p className="mt-8 text-center text-[13px] text-gray-500">
-        Already have an account?{" "}
-        <Link href="/portal/login" className="font-semibold text-[#FF6A2B] hover:underline">Sign in</Link>
-      </p>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-1.5" style={{ color: "#F2EFE7", opacity: 0.8 }}>First name</label>
+                <input
+                  type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="Amara" autoComplete="given-name"
+                  className="w-full h-10 rounded-md border px-3 text-sm outline-none placeholder:opacity-40"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1.5" style={{ color: "#F2EFE7", opacity: 0.8 }}>Last name</label>
+                <input
+                  type="text" value={lastName} onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Okafor" autoComplete="family-name"
+                  className="w-full h-10 rounded-md border px-3 text-sm outline-none placeholder:opacity-40"
+                  style={inputStyle}
+                />
+              </div>
+            </div>
 
-      <p className="mt-4 text-center text-xs text-gray-400">
-        <Link href="/" className="hover:text-gray-600 transition-colors">&larr; Back to website</Link>
-      </p>
-    </AuthShell>
+            <div>
+              <label className="block text-sm font-medium mb-1.5" style={{ color: "#F2EFE7", opacity: 0.8 }}>Email</label>
+              <input
+                type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com" autoComplete="email"
+                className="w-full h-10 rounded-md border px-3 text-sm outline-none placeholder:opacity-40"
+                style={inputStyle}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1.5" style={{ color: "#F2EFE7", opacity: 0.8 }}>Password</label>
+              <input
+                type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 6 characters" autoComplete="new-password"
+                className="w-full h-10 rounded-md border px-3 text-sm outline-none placeholder:opacity-40"
+                style={inputStyle}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1.5" style={{ color: "#F2EFE7", opacity: 0.8 }}>Confirm password</label>
+              <input
+                type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter your password" autoComplete="new-password"
+                className="w-full h-10 rounded-md border px-3 text-sm outline-none placeholder:opacity-40"
+                style={inputStyle}
+              />
+            </div>
+
+            <button
+              type="submit" disabled={loading}
+              className="w-full h-10 rounded-md text-sm font-medium transition-colors disabled:opacity-50"
+              style={{ background: "#FF6A2B", color: "#fff" }}
+            >
+              {loading ? "Creating account…" : "Create account"}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-6" style={{ borderTop: "1px solid rgba(242,239,231,0.1)" }}>
+            <p className="text-sm text-center" style={{ color: "#F2EFE7", opacity: 0.6 }}>
+              Already have an account?{" "}
+              <Link href="/portal/login" className="font-medium" style={{ color: "#FF6A2B" }}>Sign in</Link>
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-6 text-center text-xs" style={{ color: "#F2EFE7", opacity: 0.3 }}>
+          <Link href="/" style={{ color: "inherit" }}>&larr; Back to website</Link>
+        </p>
+      </div>
+    </div>
   );
 }
