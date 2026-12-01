@@ -493,7 +493,7 @@ td .sub { display: block; font-family: var(--body-font); font-weight: 400; font-
   border-top: 1px solid var(--line);
 }
 .footer .wrap { padding-block: clamp(44px, 5vw, 66px); }
-.footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1.2fr; gap: clamp(24px, 4vw, 56px); }
+.footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr 1.2fr; gap: clamp(24px, 4vw, 56px); }
 .footer h3 { font-size: 17px; font-family: var(--display); font-weight: 600; }
 .footer h4 { font-family: var(--mono-font); font-weight: 500; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(242,239,231,.6); margin: 0 0 14px; }
 .footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 9px; font-size: 15.5px; }
