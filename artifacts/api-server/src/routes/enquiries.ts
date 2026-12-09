@@ -43,7 +43,12 @@ router.post("/enquiries", async (req, res) => {
   }
 
   const data = parsed.data;
-  const [enquiry] = await db.insert(enquiriesTable).values(data).returning();
+  let enquiry: typeof enquiriesTable.$inferSelect | null = null;
+  try {
+    [enquiry] = await db.insert(enquiriesTable).values(data).returning();
+  } catch (err) {
+    console.error("Could not save the enquiry to the database:", err);
+  }
 
   const isAdmissions = data.type === "admissions";
   let account: AccountOutcome | null = null;
@@ -72,7 +77,11 @@ router.post("/enquiries", async (req, res) => {
   const notified = await sendMail({ to: NOTIFY_EMAIL, subject, html: `<pre style="font-family:Arial,sans-serif;font-size:14px">${lines.join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`, text: lines.join("\n") });
   if (!notified.ok) console.error("Registry notification failed:", notified.error);
 
-  res.status(201).json(enquiry);
+  if (!enquiry && !notified.ok) {
+    res.status(500).json({ error: "We could not record your details. Please try again or email us directly." });
+    return;
+  }
+  res.status(201).json(enquiry ?? { received: true });
 });
 
 export default router;
