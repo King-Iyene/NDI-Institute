@@ -10,6 +10,22 @@
   --font-sans: var(--display);
   --font-serif: var(--body-font);
   --font-mono: var(--mono-font);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 :root {
@@ -45,15 +61,15 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-button, input, select, textarea { font: inherit; }
+button:not(.portal *), input:not(.portal *), select:not(.portal *), textarea:not(.portal *) { font: inherit; }
 button { cursor: pointer; }
-a { color: inherit; text-underline-offset: 3px; }
+a:not(.portal *) { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-h1, h2, h3, h4 { font-family: var(--display); font-weight: 600; letter-spacing: -.022em; line-height: 1.04; margin: 0; text-wrap: balance; color: var(--fg); }
-h1 { font-size: clamp(42px, 7.3vw, 88px); }
-h2 { font-size: clamp(28px, 4.1vw, 50px); }
-h3 { font-size: 22px; }
-p { margin: 0; }
+h1:not(.portal *), h2:not(.portal *), h3:not(.portal *), h4:not(.portal *) { font-family: var(--display); font-weight: 600; letter-spacing: -.022em; line-height: 1.04; margin: 0; text-wrap: balance; color: var(--fg); }
+h1:not(.portal *) { font-size: clamp(42px, 7.3vw, 88px); }
+h2:not(.portal *) { font-size: clamp(28px, 4.1vw, 50px); }
+h3:not(.portal *) { font-size: 22px; }
+p:not(.portal *) { margin: 0; }
 
 /* ── Layout ── */
 .site-shell { min-height: 100dvh; }
@@ -421,11 +437,11 @@ p { margin: 0; }
 
 /* ── Table ── */
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); }
-table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15.5px; }
-th, td { text-align: left; padding: 15px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
-thead th { font-family: var(--mono-font); font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); font-weight: 400; background: var(--surface); }
-tbody tr:last-child td { border-bottom: 0; }
-td:first-child { font-family: var(--display); font-weight: 600; font-size: 15px; white-space: nowrap; }
+table:not(.portal *) { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15.5px; }
+th:not(.portal *), td:not(.portal *) { text-align: left; padding: 15px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th:not(.portal *) { font-family: var(--mono-font); font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); font-weight: 400; background: var(--surface); }
+tbody tr:last-child td:not(.portal *) { border-bottom: 0; }
+td:first-child:not(.portal *) { font-family: var(--display); font-weight: 600; font-size: 15px; white-space: nowrap; }
 td .sub { display: block; font-family: var(--body-font); font-weight: 400; font-size: 14.5px; color: var(--muted); white-space: normal; margin-top: 3px; }
 .status-open { color: var(--ok); font-family: var(--display); font-weight: 600; font-size: 14px; }
 .status-later { color: var(--muted); font-family: var(--display); font-weight: 500; font-size: 14px; }
@@ -594,3 +610,40 @@ td .sub { display: block; font-family: var(--body-font); font-weight: 400; font-
   .w .lab { font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+
+/* ── Portal theme (light, scoped so the marketing site stays dark) ── */
+.portal {
+  --bg: #f5f6f4;
+  --fg: #0f1f18;
+  --card: #ffffff;
+  --card-foreground: #0f1f18;
+  --popover: #ffffff;
+  --popover-foreground: #0f1f18;
+  --primary: #0c3b2e;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1ee;
+  --secondary-foreground: #0f1f18;
+  --muted: #eef1ee;
+  --muted-foreground: #5d6b64;
+  --accent: #eef1ee;
+  --accent-foreground: #0f1f18;
+  --destructive: #dc2626;
+  --border: #e3e7e4;
+  --input: #d5dbd7;
+  --ring: #ff6a2b;
+  --muted: #eef1ee;
+  --line: #e3e7e4;
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.portal body { font-family: var(--display); font-size: 15px; line-height: 1.5; background: var(--bg); color: var(--fg); }
+.portal h1, .portal h2, .portal h3, .portal h4 { font-family: var(--display); letter-spacing: -.015em; }
+@layer base {
+  .portal *, .portal ::before, .portal ::after { border-color: var(--border); }
+}

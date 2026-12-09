@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Route, Switch } from "wouter";
 import { AuthProvider } from "./auth-context";
 import { PortalLayout, ProtectedRoute } from "./components/portal-layout";
@@ -49,6 +50,10 @@ function PortalRoutes() {
 }
 
 export function PortalApp() {
+  useEffect(() => {
+    document.documentElement.classList.add("portal");
+    return () => document.documentElement.classList.remove("portal");
+  }, []);
   return (
     <AuthProvider>
       <PortalRoutes />

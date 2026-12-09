@@ -50,16 +50,24 @@ interface UserInfo {
   createdAt: string;
 }
 
-function StatCard({ icon: Icon, label, value, color }: { icon: React.ElementType; label: string; value: number | string; color: string }) {
+const tones: Record<string, { chip: string; icon: string }> = {
+  blue: { chip: "bg-blue-50", icon: "text-blue-600" },
+  green: { chip: "bg-emerald-50", icon: "text-emerald-600" },
+  amber: { chip: "bg-orange-50", icon: "text-[#FF6A2B]" },
+  purple: { chip: "bg-violet-50", icon: "text-violet-600" },
+};
+
+function StatCard({ icon: Icon, label, value, tone }: { icon: React.ElementType; label: string; value: number | string; tone: keyof typeof tones }) {
+  const t = tones[tone];
   return (
-    <Card>
+    <Card className="border-[#e3e7e4] shadow-none transition-shadow hover:shadow-md">
       <CardContent className="flex items-center gap-4 p-5">
-        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${color}`}>
-          <Icon className="h-6 w-6 text-white" />
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${t.chip}`}>
+          <Icon className={`h-6 w-6 ${t.icon}`} />
         </div>
         <div>
-          <p className="text-2xl font-bold">{value}</p>
-          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className="text-[26px] font-bold leading-none tracking-tight text-[#0f1f18]">{value}</p>
+          <p className="mt-1.5 text-[13px] text-[#5d6b64]">{label}</p>
         </div>
       </CardContent>
     </Card>
@@ -112,19 +120,19 @@ function StudentDashboard({ token }: { token: string }) {
     .slice(0, 3);
   const pendingCount = assignments.filter((a) => new Date(a.startDate) <= now && new Date(a.dueDate) >= now).length;
 
-  if (loading) return <p className="text-muted-foreground p-8">Loading dashboard...</p>;
+  if (loading) return <p className="p-8 text-[#5d6b64]">Loading dashboard...</p>;
 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={BookOpen} label="Enrolled Courses" value={courses.length} color="bg-blue-600" />
-        <StatCard icon={ClipboardList} label="Pending Assignments" value={pendingCount} color="bg-amber-600" />
-        <StatCard icon={Video} label="Upcoming Classes" value={upcomingClasses.length} color="bg-purple-600" />
-        <StatCard icon={MessageSquare} label="Total Assignments" value={assignments.length} color="bg-green-600" />
+        <StatCard icon={BookOpen} label="Enrolled Courses" value={courses.length} tone="blue" />
+        <StatCard icon={ClipboardList} label="Pending Assignments" value={pendingCount} tone="amber" />
+        <StatCard icon={Video} label="Upcoming Classes" value={upcomingClasses.length} tone="purple" />
+        <StatCard icon={MessageSquare} label="Total Assignments" value={assignments.length} tone="green" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><BookOpen className="h-5 w-5" /> My Courses</CardTitle>
             <CardDescription>Courses you are enrolled in</CardDescription>
@@ -148,7 +156,7 @@ function StudentDashboard({ token }: { token: string }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5" /> Upcoming Assignments</CardTitle>
             <CardDescription>Sorted by due date</CardDescription>
@@ -172,7 +180,7 @@ function StudentDashboard({ token }: { token: string }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Video className="h-5 w-5" /> Upcoming Classes</CardTitle>
             <CardDescription>Next scheduled live sessions</CardDescription>
@@ -200,7 +208,7 @@ function StudentDashboard({ token }: { token: string }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><GraduationCap className="h-5 w-5" /> Quick Actions</CardTitle>
           </CardHeader>
@@ -245,19 +253,19 @@ function TeacherDashboard({ token, userId }: { token: string; userId: number }) 
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
     .slice(0, 3);
 
-  if (loading) return <p className="text-muted-foreground p-8">Loading dashboard...</p>;
+  if (loading) return <p className="p-8 text-[#5d6b64]">Loading dashboard...</p>;
 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={BookOpen} label="My Courses" value={courses.length} color="bg-blue-600" />
-        <StatCard icon={ClipboardList} label="To Grade" value={toGrade.length} color="bg-amber-600" />
-        <StatCard icon={Video} label="Upcoming Classes" value={upcomingClasses.length} color="bg-purple-600" />
-        <StatCard icon={Users} label="Total Students" value={courses.reduce((s, c) => s + c.enrollmentCount, 0)} color="bg-green-600" />
+        <StatCard icon={BookOpen} label="My Courses" value={courses.length} tone="blue" />
+        <StatCard icon={ClipboardList} label="To Grade" value={toGrade.length} tone="amber" />
+        <StatCard icon={Video} label="Upcoming Classes" value={upcomingClasses.length} tone="purple" />
+        <StatCard icon={Users} label="Total Students" value={courses.reduce((s, c) => s + c.enrollmentCount, 0)} tone="green" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><BookOpen className="h-5 w-5" /> My Courses</CardTitle>
             <CardDescription>Courses you teach</CardDescription>
@@ -279,11 +287,11 @@ function TeacherDashboard({ token, userId }: { token: string; userId: number }) 
               </div>
             )}
             <Separator className="my-4" />
-            <Link href="/portal/courses/new"><Button className="w-full"><BookOpen className="mr-2 h-4 w-4" />Create New Course</Button></Link>
+            <Link href="/portal/courses"><Button className="w-full"><BookOpen className="mr-2 h-4 w-4" />Create New Course</Button></Link>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5" /> Assignments to Grade</CardTitle>
             <CardDescription>Submissions awaiting your review</CardDescription>
@@ -307,7 +315,7 @@ function TeacherDashboard({ token, userId }: { token: string; userId: number }) 
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Video className="h-5 w-5" /> Upcoming Classes</CardTitle>
           </CardHeader>
@@ -336,15 +344,15 @@ function TeacherDashboard({ token, userId }: { token: string; userId: number }) 
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5" /> Quick Actions</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
-            <Link href="/portal/courses/new"><Button variant="outline" className="w-full justify-start"><BookOpen className="mr-2 h-4 w-4" />Create Course</Button></Link>
+            <Link href="/portal/courses"><Button variant="outline" className="w-full justify-start"><BookOpen className="mr-2 h-4 w-4" />Create Course</Button></Link>
             <Link href="/portal/assignments"><Button variant="outline" className="w-full justify-start"><ClipboardList className="mr-2 h-4 w-4" />Manage Assignments</Button></Link>
             <Link href="/portal/forums"><Button variant="outline" className="w-full justify-start"><MessageSquare className="mr-2 h-4 w-4" />Discussion Forums</Button></Link>
-            <Link href="/portal/recordings"><Button variant="outline" className="w-full justify-start"><Video className="mr-2 h-4 w-4" />Class Recordings</Button></Link>
+            <Link href="/portal/classes"><Button variant="outline" className="w-full justify-start"><Video className="mr-2 h-4 w-4" />Class Recordings</Button></Link>
           </CardContent>
         </Card>
       </div>
@@ -381,19 +389,19 @@ function AdminDashboard({ token }: { token: string }) {
   const teacherCount = users.filter((u) => u.role === "teacher").length;
   const adminCount = users.filter((u) => u.role === "admin" || u.role === "super_admin").length;
 
-  if (loading) return <p className="text-muted-foreground p-8">Loading dashboard...</p>;
+  if (loading) return <p className="p-8 text-[#5d6b64]">Loading dashboard...</p>;
 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={BookOpen} label="Total Courses" value={courses.length} color="bg-blue-600" />
-        <StatCard icon={Users} label="Total Users" value={users.length} color="bg-green-600" />
-        <StatCard icon={ClipboardList} label="Assignments" value={assignments.length} color="bg-amber-600" />
-        <StatCard icon={Video} label="Classes" value={classes.length} color="bg-purple-600" />
+        <StatCard icon={BookOpen} label="Total Courses" value={courses.length} tone="blue" />
+        <StatCard icon={Users} label="Total Users" value={users.length} tone="green" />
+        <StatCard icon={ClipboardList} label="Assignments" value={assignments.length} tone="amber" />
+        <StatCard icon={Video} label="Classes" value={classes.length} tone="purple" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" /> Users Overview</CardTitle>
             <CardDescription>Breakdown by role</CardDescription>
@@ -433,7 +441,7 @@ function AdminDashboard({ token }: { token: string }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><BookOpen className="h-5 w-5" /> All Courses</CardTitle>
             <CardDescription>{courses.filter((c) => c.published).length} published, {courses.filter((c) => !c.published).length} draft</CardDescription>
@@ -459,7 +467,7 @@ function AdminDashboard({ token }: { token: string }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5" /> Recent Assignments</CardTitle>
           </CardHeader>
@@ -482,7 +490,7 @@ function AdminDashboard({ token }: { token: string }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e3e7e4] shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5" /> Platform Management</CardTitle>
           </CardHeader>
@@ -504,17 +512,24 @@ export function DashboardPage() {
 
   if (!user || !token) return null;
 
-  const greeting = `Welcome back, ${user.firstName}`;
   const roleLabel = user.role === "super_admin" ? "Super Admin" : user.role.charAt(0).toUpperCase() + user.role.slice(1);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const today = new Date().toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{greeting}</h1>
-        <p className="text-muted-foreground">
-          <Badge variant="outline" className="mr-2">{roleLabel}</Badge>
-          Here is what is happening across your portal.
-        </p>
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c3b2e] to-[#07140F] px-6 py-7 text-white sm:px-8 sm:py-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#FF6A2B]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-24 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="relative">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-white/90">{roleLabel}</span>
+            <span className="text-[13px] text-white/55">{today}</span>
+          </div>
+          <h1 className="mt-4 text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">{greeting}, {user.firstName}</h1>
+          <p className="mt-1.5 text-[14.5px] text-white/65">Here is what is happening across your portal today.</p>
+        </div>
       </div>
 
       {user.role === "student" && <StudentDashboard token={token} />}

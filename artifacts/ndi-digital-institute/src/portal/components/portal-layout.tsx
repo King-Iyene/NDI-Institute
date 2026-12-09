@@ -3,91 +3,110 @@ import { Link, useLocation, Redirect } from "wouter";
 import { useAuth } from "../auth-context";
 import {
   LayoutDashboard, BookOpen, ClipboardList, Video, MessageSquare,
-  Users, Settings, LogOut, GraduationCap, Menu, Bell, ChevronDown, X,
+  Users, LogOut, Menu, Bell, ChevronDown, ExternalLink,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import ndiLogoWhite from "@assets/ndi-logo-white.png";
+
+type Role = "student" | "teacher" | "admin" | "super_admin";
 
 interface NavItem {
   label: string;
   href: string;
   icon: typeof LayoutDashboard;
-  roles: ("student" | "teacher" | "admin" | "super_admin")[];
+  roles: Role[];
+  group: "Learn" | "Manage";
 }
 
-const allRoles = ["student", "teacher", "admin", "super_admin"] as const;
+const allRoles: Role[] = ["student", "teacher", "admin", "super_admin"];
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", href: "/portal", icon: LayoutDashboard, roles: [...allRoles] },
-  { label: "Courses", href: "/portal/courses", icon: BookOpen, roles: [...allRoles] },
-  { label: "Assignments", href: "/portal/assignments", icon: ClipboardList, roles: [...allRoles] },
-  { label: "Classes", href: "/portal/classes", icon: Video, roles: [...allRoles] },
-  { label: "Forums", href: "/portal/forums", icon: MessageSquare, roles: [...allRoles] },
-  { label: "Users", href: "/portal/users", icon: Users, roles: ["admin", "super_admin"] },
-  { label: "Settings", href: "/portal/settings", icon: Settings, roles: ["super_admin"] },
+  { label: "Dashboard", href: "/portal", icon: LayoutDashboard, roles: allRoles, group: "Learn" },
+  { label: "Courses", href: "/portal/courses", icon: BookOpen, roles: allRoles, group: "Learn" },
+  { label: "Assignments", href: "/portal/assignments", icon: ClipboardList, roles: allRoles, group: "Learn" },
+  { label: "Classes", href: "/portal/classes", icon: Video, roles: allRoles, group: "Learn" },
+  { label: "Forums", href: "/portal/forums", icon: MessageSquare, roles: allRoles, group: "Learn" },
+  { label: "Users", href: "/portal/users", icon: Users, roles: ["admin", "super_admin"], group: "Manage" },
 ];
 
-function NavLinks({ role, currentPath, onNavigate }: { role: string; currentPath: string; onNavigate?: () => void }) {
-  const filtered = navItems.filter((item) => item.roles.includes(role as any));
-  return (
-    <nav className="flex flex-col gap-1 px-3">
-      {filtered.map((item) => {
-        const Icon = item.icon;
-        const active = currentPath === item.href || (item.href !== "/portal" && currentPath.startsWith(item.href));
-        return (
-          <Link key={item.href} href={item.href} onClick={onNavigate}>
-            <span className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-              active
-                ? "bg-orange-500/15 text-orange-400"
-                : "text-gray-400 hover:bg-gray-800 hover:text-gray-200"
-            }`}>
-              <Icon size={18} />
-              {item.label}
-            </span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
+function isActive(item: NavItem, path: string) {
+  return item.href === "/portal" ? path === "/portal" : path.startsWith(item.href);
 }
 
-function SidebarContent({ role, currentPath, user, onNavigate }: { role: string; currentPath: string; user: { firstName: string; lastName: string; email: string; role: string; avatar?: string | null }; onNavigate?: () => void }) {
+function roleLabel(role: string) {
+  return role === "super_admin" ? "Super Admin" : role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+function initials(first: string, last: string) {
+  return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase();
+}
+
+function SidebarContent({ role, currentPath, user, onNavigate, onLogout }: {
+  role: string; currentPath: string; onNavigate?: () => void; onLogout: () => void;
+  user: { firstName: string; lastName: string; email: string; role: string; avatar?: string | null };
+}) {
+  const items = navItems.filter((i) => i.roles.includes(role as Role));
+  const groups = (["Learn", "Manage"] as const).map((g) => ({ name: g, items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
+
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2.5 px-5 py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500">
-          <GraduationCap size={20} className="text-white" />
-        </div>
-        <div>
-          <h1 className="text-base font-bold text-white leading-tight">NDI Portal</h1>
-          <p className="text-[11px] text-gray-500 leading-tight">Learning Management</p>
-        </div>
+    <div className="flex h-full flex-col text-white">
+      <div className="px-6 pb-6 pt-7">
+        <Link href="/portal" onClick={onNavigate} className="block">
+          <img src={ndiLogoWhite} alt="Niger Delta Innovate" className="h-7 w-auto" />
+        </Link>
+        <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-white/40">Learning portal</p>
       </div>
 
-      <div className="mt-2 flex-1 overflow-y-auto">
-        <NavLinks role={role} currentPath={currentPath} onNavigate={onNavigate} />
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
+        {groups.map((g) => (
+          <div key={g.name}>
+            <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/35">{g.name}</p>
+            <div className="space-y-0.5">
+              {g.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item, currentPath);
+                return (
+                  <Link key={item.href} href={item.href} onClick={onNavigate}>
+                    <span className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                      active ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white"
+                    }`}>
+                      {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#FF6A2B]" />}
+                      <Icon size={18} className={active ? "text-[#FF6A2B]" : "text-white/50 group-hover:text-white/80"} />
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="mx-3 mb-3 space-y-1">
+        <a href="/" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] text-white/50 transition-colors hover:bg-white/5 hover:text-white">
+          <ExternalLink size={16} /> Back to website
+        </a>
       </div>
 
-      <div className="border-t border-gray-800 p-4">
+      <div className="border-t border-white/10 p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9">
             {user.avatar && <AvatarImage src={user.avatar} />}
-            <AvatarFallback className="bg-gray-700 text-sm text-gray-300">
-              {user.firstName[0]}{user.lastName[0]}
-            </AvatarFallback>
+            <AvatarFallback className="bg-[#FF6A2B] text-[13px] font-semibold text-white">{initials(user.firstName, user.lastName)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-gray-200">{user.firstName} {user.lastName}</p>
-            <Badge variant="outline" className="mt-0.5 border-gray-700 text-[10px] text-gray-400 capitalize">
-              {user.role.replace("_", " ")}
-            </Badge>
+            <p className="truncate text-[13px] font-semibold text-white">{user.firstName} {user.lastName}</p>
+            <p className="truncate text-[11.5px] text-white/45">{roleLabel(user.role)}</p>
           </div>
+          <button onClick={onLogout} title="Log out" className="rounded-md p-2 text-white/45 transition-colors hover:bg-white/10 hover:text-white">
+            <LogOut size={16} />
+          </button>
         </div>
       </div>
     </div>
@@ -101,63 +120,51 @@ export function PortalLayout({ children }: { children: ReactNode }) {
 
   if (!user) return null;
 
+  const current = navItems.find((n) => isActive(n, location));
+
   return (
-    <div className="flex h-screen bg-gray-50">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-64 flex-shrink-0 bg-gray-900 lg:block">
-        <SidebarContent role={user.role} currentPath={location} user={user} />
+    <div className="flex h-screen bg-[#f5f6f4]">
+      <aside className="hidden w-[264px] flex-shrink-0 bg-gradient-to-b from-[#0c3b2e] to-[#07140F] lg:block">
+        <SidebarContent role={user.role} currentPath={location} user={user} onLogout={logout} />
       </aside>
 
-      {/* Mobile sidebar */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 border-none bg-gray-900 p-0 [&>button]:hidden">
+        <SheetContent side="left" className="w-[264px] border-none bg-gradient-to-b from-[#0c3b2e] to-[#07140F] p-0 [&>button]:hidden">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <SidebarContent role={user.role} currentPath={location} user={user} onNavigate={() => setMobileOpen(false)} />
+          <SidebarContent role={user.role} currentPath={location} user={user} onNavigate={() => setMobileOpen(false)} onLogout={logout} />
         </SheetContent>
       </Sheet>
 
-      {/* Main area */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top header */}
-        <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-16 flex-shrink-0 items-center justify-between border-b border-[#e3e7e4] bg-white/80 px-4 backdrop-blur lg:px-8">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)}>
               <Menu size={20} />
             </Button>
-            <h2 className="text-lg font-semibold text-gray-900">
-              {navItems.find((n) => location === n.href || (n.href !== "/portal" && location.startsWith(n.href)))?.label || "Portal"}
-            </h2>
+            <h2 className="text-[17px] font-semibold text-[#0f1f18]">{current?.label ?? "Portal"}</h2>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="relative text-gray-500">
-              <Bell size={18} />
-            </Button>
-
+          <div className="flex items-center gap-1.5">
+            <Button variant="ghost" size="icon" className="text-[#5d6b64]"><Bell size={18} /></Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 px-2">
+                <Button variant="ghost" className="flex h-10 items-center gap-2.5 px-2">
                   <Avatar className="h-8 w-8">
                     {user.avatar && <AvatarImage src={user.avatar} />}
-                    <AvatarFallback className="bg-orange-100 text-sm text-orange-700">
-                      {user.firstName[0]}{user.lastName[0]}
-                    </AvatarFallback>
+                    <AvatarFallback className="bg-[#0c3b2e] text-[12px] font-semibold text-white">{initials(user.firstName, user.lastName)}</AvatarFallback>
                   </Avatar>
-                  <span className="hidden text-sm font-medium text-gray-700 sm:inline">{user.firstName}</span>
-                  <ChevronDown size={14} className="text-gray-400" />
+                  <div className="hidden text-left leading-tight sm:block">
+                    <p className="text-[13px] font-semibold text-[#0f1f18]">{user.firstName} {user.lastName}</p>
+                    <p className="text-[11px] text-[#5d6b64]">{roleLabel(user.role)}</p>
+                  </div>
+                  <ChevronDown size={14} className="text-[#5d6b64]" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <div className="px-2 py-1.5">
-                  <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
-                  <p className="text-xs text-muted-foreground">{user.email}</p>
+              <DropdownMenuContent align="end" className="w-56">
+                <div className="px-2 py-2">
+                  <p className="text-sm font-semibold">{user.firstName} {user.lastName}</p>
+                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                 </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/portal/profile" className="cursor-pointer">
-                    <Settings size={14} className="mr-2" /> Profile
-                  </Link>
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout} className="cursor-pointer text-red-600 focus:text-red-600">
                   <LogOut size={14} className="mr-2" /> Log out
@@ -167,9 +174,8 @@ export function PortalLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          {children}
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1200px] p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
     </div>
@@ -181,15 +187,12 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+      <div className="flex h-screen items-center justify-center bg-[#f5f6f4]">
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#FF6A2B] border-t-transparent" />
       </div>
     );
   }
 
-  if (!user) {
-    return <Redirect to="/portal/login" />;
-  }
-
+  if (!user) return <Redirect to="/portal/login" />;
   return <>{children}</>;
 }
