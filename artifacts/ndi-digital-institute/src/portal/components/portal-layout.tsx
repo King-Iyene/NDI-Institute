@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Link, useLocation, Redirect } from "wouter";
 import { useAuth } from "../auth-context";
 import {
   LayoutDashboard, BookOpen, ClipboardList, Video, MessageSquare,
-  Users, LogOut, Menu, Bell, ChevronDown, ExternalLink,
+  Users, LogOut, Menu, Bell, ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -47,38 +47,42 @@ function initials(first: string, last: string) {
   return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase();
 }
 
-function SidebarContent({ role, currentPath, user, onNavigate, onLogout }: {
-  role: string; currentPath: string; onNavigate?: () => void; onLogout: () => void;
+function SidebarContent({ role, currentPath, user, onNavigate, onLogout, collapsed = false }: {
+  role: string; currentPath: string; onNavigate?: () => void; onLogout: () => void; collapsed?: boolean;
   user: { firstName: string; lastName: string; email: string; role: string; avatar?: string | null };
 }) {
   const items = navItems.filter((i) => i.roles.includes(role as Role));
   const groups = (["Learn", "Manage"] as const).map((g) => ({ name: g, items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
 
   return (
-    <div className="flex h-full flex-col text-white">
-      <div className="px-6 pb-6 pt-7">
-        <Link href="/portal" onClick={onNavigate} className="block">
-          <img src={ndiLogoWhite} alt="Niger Delta Innovate" className="h-7 w-auto" />
+    <div className="flex h-full flex-col overflow-hidden text-white">
+      <div className={`pb-6 pt-7 ${collapsed ? "px-0" : "px-6"}`}>
+        <Link href="/portal" onClick={onNavigate} className={`block ${collapsed ? "mx-auto w-9" : ""}`}>
+          {collapsed
+            ? <img src={ndiLogoWhite} alt="NDI" className="h-7 w-9 object-cover object-left" />
+            : <img src={ndiLogoWhite} alt="Niger Delta Innovate" className="h-7 w-auto" />}
         </Link>
-        <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-white/40">Learning portal</p>
+        {!collapsed && <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-white/40">Learning portal</p>}
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
+      <nav className={`flex-1 space-y-5 overflow-y-auto overflow-x-hidden pb-4 ${collapsed ? "px-2" : "px-3"}`}>
         {groups.map((g) => (
           <div key={g.name}>
-            <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/35">{g.name}</p>
+            {collapsed
+              ? <div className="mx-3 mb-2 h-px bg-white/10" />
+              : <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/35">{g.name}</p>}
             <div className="space-y-0.5">
               {g.items.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item, currentPath);
                 return (
                   <Link key={item.href} href={item.href} onClick={onNavigate}>
-                    <span className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                    <span title={collapsed ? item.label : undefined} className={`group relative flex items-center rounded-lg py-2.5 text-[14px] font-medium transition-colors ${collapsed ? "justify-center px-0" : "gap-3 px-3"} ${
                       active ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white"
                     }`}>
                       {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#FF6A2B]" />}
-                      <Icon size={18} className={active ? "text-[#FF6A2B]" : "text-white/50 group-hover:text-white/80"} />
-                      {item.label}
+                      <Icon size={18} className={`shrink-0 ${active ? "text-[#FF6A2B]" : "text-white/50 group-hover:text-white/80"}`} />
+                      {!collapsed && item.label}
                     </span>
                   </Link>
                 );
@@ -88,26 +92,30 @@ function SidebarContent({ role, currentPath, user, onNavigate, onLogout }: {
         ))}
       </nav>
 
-      <div className="mx-3 mb-3 space-y-1">
-        <a href="/" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] text-white/50 transition-colors hover:bg-white/5 hover:text-white">
-          <ExternalLink size={16} /> Back to website
+      <div className={`mb-3 ${collapsed ? "mx-2" : "mx-3"}`}>
+        <a href="/" title={collapsed ? "Back to website" : undefined}
+          className={`flex items-center rounded-lg py-2 text-[13px] text-white/50 transition-colors hover:bg-white/5 hover:text-white ${collapsed ? "justify-center" : "gap-3 px-3"}`}>
+          <ExternalLink size={16} className="shrink-0" /> {!collapsed && "Back to website"}
         </a>
       </div>
 
-      <div className="border-t border-white/10 p-4">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-9 w-9">
+      <div className={`border-t border-white/10 ${collapsed ? "flex flex-col items-center gap-3 px-2 py-4" : "p-4"}`}>
+        <div className={`flex items-center ${collapsed ? "" : "gap-3"}`}>
+          <Avatar className="h-9 w-9 shrink-0" title={collapsed ? `${user.firstName} ${user.lastName}` : undefined}>
             {user.avatar && <AvatarImage src={user.avatar} />}
             <AvatarFallback className="bg-[#FF6A2B] text-[13px] font-semibold text-white">{initials(user.firstName, user.lastName)}</AvatarFallback>
           </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-white">{user.firstName} {user.lastName}</p>
-            <p className="truncate text-[11.5px] text-white/45">{roleLabel(user.role)}</p>
-          </div>
-          <button onClick={onLogout} title="Log out" className="rounded-md p-2 text-white/45 transition-colors hover:bg-white/10 hover:text-white">
-            <LogOut size={16} />
-          </button>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-white">{user.firstName} {user.lastName}</p>
+              <p className="truncate text-[11.5px] text-white/45">{roleLabel(user.role)}</p>
+            </div>
+          )}
+          {!collapsed && (
+            <button onClick={onLogout} title="Log out" className="rounded-md p-2 text-white/45 transition-colors hover:bg-white/10 hover:text-white"><LogOut size={16} /></button>
+          )}
         </div>
+        {collapsed && <button onClick={onLogout} title="Log out" className="rounded-md p-2 text-white/45 transition-colors hover:bg-white/10 hover:text-white"><LogOut size={16} /></button>}
       </div>
     </div>
   );
@@ -117,6 +125,22 @@ export function PortalLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem("ndi_sidebar_collapsed") === "1"; } catch { return false; }
+  });
+
+  const toggleCollapsed = () => setCollapsed((c) => {
+    try { localStorage.setItem("ndi_sidebar_collapsed", c ? "0" : "1"); } catch {}
+    return !c;
+  });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); toggleCollapsed(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   if (!user) return null;
 
@@ -124,8 +148,8 @@ export function PortalLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-screen bg-[#f5f6f4]">
-      <aside className="hidden w-[264px] flex-shrink-0 bg-gradient-to-b from-[#0c3b2e] to-[#07140F] lg:block">
-        <SidebarContent role={user.role} currentPath={location} user={user} onLogout={logout} />
+      <aside className={`hidden flex-shrink-0 bg-gradient-to-b from-[#0c3b2e] to-[#07140F] transition-[width] duration-200 ease-out lg:block ${collapsed ? "w-[76px]" : "w-[264px]"}`}>
+        <SidebarContent role={user.role} currentPath={location} user={user} onLogout={logout} collapsed={collapsed} />
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -140,6 +164,10 @@ export function PortalLayout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)}>
               <Menu size={20} />
+            </Button>
+            <Button variant="ghost" size="icon" className="hidden text-[#5d6b64] lg:inline-flex" onClick={toggleCollapsed}
+              title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+              {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
             </Button>
             <h2 className="text-[17px] font-semibold text-[#0f1f18]">{current?.label ?? "Portal"}</h2>
           </div>
