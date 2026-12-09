@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, forumsTable, forumPostsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth, requireRole } from "../lib/auth";
+import { pathBelongsTo, cleanFileName, removeObjects } from "../lib/storage";
 
 const router = Router();
 
@@ -48,9 +49,13 @@ router.get("/forums/:id/posts", requireAuth, async (req, res) => {
 router.post("/forums/:id/posts", requireAuth, async (req, res) => {
   try {
     const { content, parentId, fileUrl, fileName } = req.body;
+    const hasText = typeof content === "string" && content.trim().length > 0;
+    if (fileUrl && !pathBelongsTo(fileUrl, "forum", req.user!.userId)) { res.status(400).json({ error: "Invalid file" }); return; }
+    if (!hasText && !fileUrl) { res.status(400).json({ error: "Write something or attach a file" }); return; }
     const [post] = await db.insert(forumPostsTable).values({
       forumId: Number(req.params.id), authorId: req.user!.userId,
-      content, parentId: parentId ?? null, fileUrl, fileName,
+      content: hasText ? content : "", parentId: parentId ?? null,
+      fileUrl: fileUrl || null, fileName: fileUrl ? cleanFileName(fileName) : null,
     }).returning();
     res.status(201).json(post);
   } catch { res.status(500).json({ error: "Failed to create post" }); }
@@ -63,7 +68,9 @@ router.delete("/forums/posts/:id", requireAuth, async (req, res) => {
     if (post.authorId !== req.user!.userId && !["admin", "super_admin"].includes(req.user!.role)) {
       res.status(403).json({ error: "Cannot delete this post" }); return;
     }
+    const replies = await db.query.forumPostsTable.findMany({ where: eq(forumPostsTable.parentId, post.id) });
     await db.delete(forumPostsTable).where(eq(forumPostsTable.id, Number(req.params.id)));
+    await removeObjects([post.fileUrl, ...replies.map((r) => r.fileUrl)]);
     res.json({ success: true });
   } catch { res.status(500).json({ error: "Failed to delete post" }); }
 });

@@ -19,6 +19,8 @@ export const courseLessonsTable = pgTable("course_lessons", {
   title: varchar("title", { length: 255 }).notNull(),
   content: text("content"),
   videoUrl: text("video_url"),
+  fileUrl: text("file_url"),
+  fileName: varchar("file_name", { length: 255 }),
   orderIndex: integer("order_index").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

@@ -7,6 +7,7 @@ import assignmentsRouter from "./assignments";
 import classesRouter from "./classes";
 import forumsRouter from "./forums";
 import usersRouter from "./users";
+import filesRouter from "./files";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(assignmentsRouter);
 router.use(classesRouter);
 router.use(forumsRouter);
 router.use(usersRouter);
+router.use(filesRouter);
 
 export default router;

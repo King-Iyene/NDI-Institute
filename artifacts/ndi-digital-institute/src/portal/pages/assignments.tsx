@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ClipboardList, Clock, ChevronLeft, FileText, Send, FileQuestion, Plus, CalendarClock, Trophy, BookOpen, Trash2, CheckCircle2, Timer } from "lucide-react";
+import { ClipboardList, Clock, ChevronLeft, Send, FileQuestion, Plus, CalendarClock, Trophy, BookOpen, Trash2, CheckCircle2, Timer } from "lucide-react";
 import { PageHeader, EmptyState, LoadingBlock, fmtDate, initials, statusOf, statusStyle, StatusPill, timeLabel, type AssignmentStatusKey } from "../components/shared";
 import { AssignmentFormDialog, type CourseOption } from "../components/assignment-form";
+import { FileAttach, FileLink, type UploadedFile } from "../components/file-upload";
 
 interface Assignment {
   id: number; courseId: number; title: string; description: string | null;
@@ -148,6 +149,7 @@ export function AssignmentDetailPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitContent, setSubmitContent] = useState("");
+  const [submitFile, setSubmitFile] = useState<UploadedFile | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [grading, setGrading] = useState<{ id: number; grade: string; feedback: string } | null>(null);
 
@@ -165,8 +167,8 @@ export function AssignmentDetailPage() {
   async function handleSubmit() {
     setSubmitting(true);
     try {
-      await apiFetch(`/assignments/${params.id}/submit`, { method: "POST", body: JSON.stringify({ content: submitContent }), token: token! });
-      await refreshSubs(); setSubmitContent("");
+      await apiFetch(`/assignments/${params.id}/submit`, { method: "POST", body: JSON.stringify({ content: submitContent, fileUrl: submitFile?.path, fileName: submitFile?.name }), token: token! });
+      await refreshSubs(); setSubmitContent(""); setSubmitFile(null);
     } catch (err: any) { alert(err.message); }
     setSubmitting(false);
   }
@@ -233,15 +235,17 @@ export function AssignmentDetailPage() {
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[12.5px] font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> Submitted {fmtDate(mySubmission.submittedAt)}</span>
                     {mySubmission.grade !== null && <span className="rounded-full bg-[#0c3b2e] px-3 py-1 text-[12.5px] font-semibold text-white">{mySubmission.grade} / {assignment.totalPoints}</span>}
                   </div>
-                  <p className="whitespace-pre-wrap rounded-xl bg-[#f5f6f4] p-4 text-[14.5px] leading-relaxed text-[#34423b]">{mySubmission.content}</p>
+                  {mySubmission.content && <p className="whitespace-pre-wrap rounded-xl bg-[#f5f6f4] p-4 text-[14.5px] leading-relaxed text-[#34423b]">{mySubmission.content}</p>}
+                  {mySubmission.fileUrl && <FileLink path={mySubmission.fileUrl} name={mySubmission.fileName} />}
                   {mySubmission.feedback && <div className="rounded-xl border border-[#FF6A2B]/25 bg-[#FF6A2B]/5 p-4 text-[14px]"><p className="text-[12px] font-semibold uppercase tracking-wide text-[#FF6A2B]">Teacher feedback</p><p className="mt-1.5 text-[#34423b]">{mySubmission.feedback}</p></div>}
                 </div>
               ) : st === "open" ? (
                 <div className="mt-4 space-y-3">
-                  <Textarea value={submitContent} onChange={(e) => setSubmitContent(e.target.value)} placeholder="Type your answer here..." rows={8} className="text-[14.5px]" />
+                  <Textarea value={submitContent} onChange={(e) => setSubmitContent(e.target.value)} placeholder="Type your answer here, or attach a file below..." rows={8} className="text-[14.5px]" />
+                  <FileAttach purpose="submission" value={submitFile} onChange={setSubmitFile} disabled={submitting} label="Attach a document or file" />
                   <div className="flex items-center justify-between">
                     <p className="text-[12.5px] text-[#8a968f]">{timeLabel(assignment)}</p>
-                    <Button onClick={handleSubmit} disabled={!submitContent.trim() || submitting} className="h-10 bg-[#FF6A2B] px-5 text-white hover:bg-[#f05d1d]"><Send className="mr-2 h-4 w-4" /> {submitting ? "Submitting..." : "Submit"}</Button>
+                    <Button onClick={handleSubmit} disabled={(!submitContent.trim() && !submitFile) || submitting} className="h-10 bg-[#FF6A2B] px-5 text-white hover:bg-[#f05d1d]"><Send className="mr-2 h-4 w-4" /> {submitting ? "Submitting..." : "Submit"}</Button>
                   </div>
                 </div>
               ) : (
@@ -272,8 +276,8 @@ export function AssignmentDetailPage() {
                           <Button size="sm" variant="outline" onClick={() => setGrading({ id: s.id, grade: s.grade !== null ? String(s.grade) : "", feedback: s.feedback ?? "" })}>{s.grade !== null ? "Edit grade" : "Grade"}</Button>
                         </div>
                       </div>
-                      <p className="mt-3 whitespace-pre-wrap rounded-lg bg-[#f5f6f4] p-3 text-[14px] leading-relaxed text-[#34423b]">{s.content}</p>
-                      {s.fileName && <p className="mt-2 flex items-center gap-1.5 text-[13px] text-blue-600"><FileText className="h-3.5 w-3.5" /> {s.fileName}</p>}
+                      {s.content && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-[#f5f6f4] p-3 text-[14px] leading-relaxed text-[#34423b]">{s.content}</p>}
+                      {s.fileUrl && <div className="mt-3"><FileLink path={s.fileUrl} name={s.fileName} /></div>}
                     </div>
                   ))}
                 </div>

@@ -7,9 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookOpen, Plus, Users, Trash2, Video, ChevronLeft, ChevronDown, Search, PlayCircle, ClipboardList, FileQuestion, Layers, Clock } from "lucide-react";
+import { BookOpen, Plus, Users, Trash2, Video, ChevronLeft, ChevronDown, Search, PlayCircle, ClipboardList, FileQuestion, Layers, Clock, Paperclip } from "lucide-react";
 import { PageHeader, EmptyState, LoadingBlock, courseGradient, initials, fmtDay, statusOf, StatusPill, timeLabel, embedUrl } from "../components/shared";
 import { AssignmentFormDialog } from "../components/assignment-form";
+import { FileAttach, FileLink, type UploadedFile } from "../components/file-upload";
 
 interface Course {
   id: number; title: string; description: string | null; coverImage: string | null;
@@ -18,7 +19,7 @@ interface Course {
   enrollmentCount: number;
 }
 
-interface Lesson { id: number; courseId: number; title: string; content: string | null; videoUrl: string | null; orderIndex: number }
+interface Lesson { id: number; courseId: number; title: string; content: string | null; videoUrl: string | null; fileUrl: string | null; fileName: string | null; orderIndex: number }
 
 interface CourseDetail extends Omit<Course, "enrollmentCount"> {
   lessons: Lesson[];
@@ -169,6 +170,7 @@ export function CourseDetailPage() {
   const [showAddLesson, setShowAddLesson] = useState(false);
   const [lessonForm, setLessonForm] = useState({ title: "", content: "", videoUrl: "" });
   const [openLesson, setOpenLesson] = useState<number | null>(null);
+  const [lessonFile, setLessonFile] = useState<UploadedFile | null>(null);
   const [, navigate] = useLocation();
 
   const isOwner = !!user && !!course && (course.teacherId === user.id || ["admin", "super_admin"].includes(user.role));
@@ -193,8 +195,8 @@ export function CourseDetailPage() {
   const togglePublish = () => act(() => apiFetch(`/courses/${params.id}`, { method: "PUT", body: JSON.stringify({ published: !course?.published }), token: token! }));
   const deleteLesson = (id: number) => { if (confirm("Delete this lesson?")) act(() => apiFetch(`/courses/${params.id}/lessons/${id}`, { method: "DELETE", token: token! })); };
   const addLesson = () => act(async () => {
-    await apiFetch(`/courses/${params.id}/lessons`, { method: "POST", body: JSON.stringify({ ...lessonForm, orderIndex: course?.lessons.length || 0 }), token: token! });
-    setShowAddLesson(false); setLessonForm({ title: "", content: "", videoUrl: "" });
+    await apiFetch(`/courses/${params.id}/lessons`, { method: "POST", body: JSON.stringify({ ...lessonForm, fileUrl: lessonFile?.path, fileName: lessonFile?.name, orderIndex: course?.lessons.length || 0 }), token: token! });
+    setShowAddLesson(false); setLessonForm({ title: "", content: "", videoUrl: "" }); setLessonFile(null);
   });
 
   if (loading) return <LoadingBlock />;
@@ -252,6 +254,7 @@ export function CourseDetailPage() {
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-[15px] font-semibold text-[#0f1f18]">{lesson.title}</h3>
                           {lesson.videoUrl && <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-[#FF6A2B]"><PlayCircle className="h-3.5 w-3.5" /> Video lesson</span>}
+                          {lesson.fileUrl && <span className="mt-0.5 ml-3 inline-flex items-center gap-1 text-[12px] text-[#5d6b64]"><Paperclip className="h-3.5 w-3.5" /> Attachment</span>}
                         </div>
                         <ChevronDown className={`h-5 w-5 shrink-0 text-[#8a968f] transition-transform ${open ? "rotate-180" : ""}`} />
                       </button>
@@ -261,7 +264,8 @@ export function CourseDetailPage() {
                       <div className="space-y-4 border-t border-[#eef1ee] bg-[#fafbfa] p-5">
                         {embed && <div className="aspect-video overflow-hidden rounded-xl bg-black"><iframe src={embed} title={lesson.title} className="h-full w-full" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>}
                         {lesson.videoUrl && !embed && <a href={lesson.videoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-[#0c3b2e] px-4 py-2 text-[13.5px] font-medium text-white"><Video className="h-4 w-4" /> Watch video</a>}
-                        {lesson.content ? <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-[#34423b]">{lesson.content}</p> : !lesson.videoUrl && <p className="text-[14px] text-[#5d6b64]">No written content for this lesson.</p>}
+                        {lesson.content ? <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-[#34423b]">{lesson.content}</p> : !lesson.videoUrl && !lesson.fileUrl && <p className="text-[14px] text-[#5d6b64]">No written content for this lesson.</p>}
+                        {lesson.fileUrl && <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[#8a968f]">Course material</p><FileLink path={lesson.fileUrl} name={lesson.fileName} /></div>}
                       </div>
                     )}
                   </div>
@@ -277,6 +281,7 @@ export function CourseDetailPage() {
                       <div className="space-y-1.5"><Label>Title</Label><Input value={lessonForm.title} onChange={(e) => setLessonForm((f) => ({ ...f, title: e.target.value }))} /></div>
                       <div className="space-y-1.5"><Label>Content</Label><Textarea value={lessonForm.content} onChange={(e) => setLessonForm((f) => ({ ...f, content: e.target.value }))} rows={6} /></div>
                       <div className="space-y-1.5"><Label>Video link (optional)</Label><Input value={lessonForm.videoUrl} onChange={(e) => setLessonForm((f) => ({ ...f, videoUrl: e.target.value }))} placeholder="YouTube, Vimeo or any link" /></div>
+                      <div className="space-y-1.5"><Label>Course material (optional)</Label><FileAttach purpose="lesson" value={lessonFile} onChange={setLessonFile} label="Upload slides, notes or a document" /></div>
                       <Button onClick={addLesson} disabled={!lessonForm.title.trim()} className="h-11 w-full bg-[#FF6A2B] text-white hover:bg-[#f05d1d]">Add lesson</Button>
                     </div>
                   </DialogContent>

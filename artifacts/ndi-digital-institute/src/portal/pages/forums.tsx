@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MessageSquare, ChevronLeft, Send, FileText, Trash2, Reply, Plus, Search, BookOpen, Users } from "lucide-react";
+import { MessageSquare, ChevronLeft, Send, Trash2, Reply, Plus, Search, BookOpen, Users } from "lucide-react";
 import { PageHeader, EmptyState, LoadingBlock, initials, ago, selectClass } from "../components/shared";
 import { useStaffCourses } from "../components/use-staff-courses";
+import { FileAttach, FileLink, type UploadedFile } from "../components/file-upload";
 
 interface Forum {
   id: number; courseId: number; courseName: string; title: string; description: string | null;
@@ -142,6 +143,8 @@ export function ForumDetailPage() {
   const [posting, setPosting] = useState(false);
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [postFile, setPostFile] = useState<UploadedFile | null>(null);
+  const [replyFile, setReplyFile] = useState<UploadedFile | null>(null);
 
   const isAdmin = !!user && ["admin", "super_admin"].includes(user.role);
   const loadPosts = async () => setPosts(await apiFetch(`/forums/${params.id}/posts`, { token: token! }));
@@ -154,13 +157,13 @@ export function ForumDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, token]);
 
-  async function send(text: string, parentId: number | null) {
-    if (!text.trim()) return;
+  async function send(text: string, parentId: number | null, file: UploadedFile | null) {
+    if (!text.trim() && !file) return;
     setPosting(true);
     try {
-      await apiFetch(`/forums/${params.id}/posts`, { method: "POST", body: JSON.stringify({ content: text.trim(), parentId }), token: token! });
+      await apiFetch(`/forums/${params.id}/posts`, { method: "POST", body: JSON.stringify({ content: text.trim(), parentId, fileUrl: file?.path, fileName: file?.name }), token: token! });
       await loadPosts();
-      if (parentId) { setReplyText(""); setReplyTo(null); } else setContent("");
+      if (parentId) { setReplyText(""); setReplyFile(null); setReplyTo(null); } else { setContent(""); setPostFile(null); }
     } catch (err: any) { alert(err.message); }
     setPosting(false);
   }
@@ -200,8 +203,9 @@ export function ForumDetailPage() {
         {user && <Avatar first={user.firstName} last={user.lastName} />}
         <div className="flex-1">
           <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Share your thoughts or ask a question..." rows={3} className="resize-none border-[#d5dbd7] text-[14.5px]" />
+          <div className="mt-3"><FileAttach purpose="forum" value={postFile} onChange={setPostFile} disabled={posting} /></div>
           <div className="mt-2 flex justify-end">
-            <Button onClick={() => send(content, null)} disabled={!content.trim() || posting} className="h-9 bg-[#FF6A2B] px-4 text-white hover:bg-[#f05d1d]"><Send className="mr-2 h-4 w-4" /> Post</Button>
+            <Button onClick={() => send(content, null, postFile)} disabled={(!content.trim() && !postFile) || posting} className="h-9 bg-[#FF6A2B] px-4 text-white hover:bg-[#f05d1d]"><Send className="mr-2 h-4 w-4" /> Post</Button>
           </div>
         </div>
       </div>
@@ -221,11 +225,11 @@ export function ForumDetailPage() {
                   </div>
                   {canDelete(p) && <button onClick={() => remove(p.id)} title="Delete post" className="rounded-md p-2 text-[#8a968f] transition hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
                 </div>
-                <p className="mt-3 whitespace-pre-wrap text-[14.5px] leading-relaxed text-[#34423b]">{p.content}</p>
-                {p.fileName && <p className="mt-2 flex items-center gap-1.5 text-[13px] text-blue-600"><FileText className="h-3.5 w-3.5" /> {p.fileName}</p>}
+                {p.content && <p className="mt-3 whitespace-pre-wrap text-[14.5px] leading-relaxed text-[#34423b]">{p.content}</p>}
+                {p.fileUrl && <div className="mt-3"><FileLink path={p.fileUrl} name={p.fileName} /></div>}
 
                 <div className="mt-3 flex items-center gap-4 border-t border-[#eef1ee] pt-3 text-[13px]">
-                  <button onClick={() => { setReplyTo(replyTo === p.id ? null : p.id); setReplyText(""); }} className="inline-flex items-center gap-1.5 font-medium text-[#5d6b64] transition hover:text-[#FF6A2B]"><Reply className="h-3.5 w-3.5" /> Reply</button>
+                  <button onClick={() => { setReplyTo(replyTo === p.id ? null : p.id); setReplyText(""); setReplyFile(null); }} className="inline-flex items-center gap-1.5 font-medium text-[#5d6b64] transition hover:text-[#FF6A2B]"><Reply className="h-3.5 w-3.5" /> Reply</button>
                   {replies.length > 0 && <span className="text-[#8a968f]">{replies.length} {replies.length === 1 ? "reply" : "replies"}</span>}
                 </div>
 
@@ -237,16 +241,20 @@ export function ForumDetailPage() {
                           <Avatar first={r.author.firstName} last={r.author.lastName} size={30} />
                           <div>
                             <p className="text-[13.5px]"><span className="font-semibold text-[#0f1f18]">{r.author.firstName} {r.author.lastName}</span> <span className="ml-1.5 text-[12px] text-[#8a968f]">{ago(r.createdAt)}</span></p>
-                            <p className="mt-0.5 whitespace-pre-wrap text-[14px] leading-relaxed text-[#34423b]">{r.content}</p>
+                            {r.content && <p className="mt-0.5 whitespace-pre-wrap text-[14px] leading-relaxed text-[#34423b]">{r.content}</p>}
+                            {r.fileUrl && <div className="mt-1.5"><FileLink path={r.fileUrl} name={r.fileName} /></div>}
                           </div>
                         </div>
                         {canDelete(r) && <button onClick={() => remove(r.id)} title="Delete reply" className="rounded-md p-1.5 text-[#8a968f] transition hover:bg-red-50 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>}
                       </div>
                     ))}
                     {replyTo === p.id && (
-                      <div className="flex items-start gap-2">
-                        <Textarea autoFocus value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder={`Reply to ${p.author.firstName}...`} rows={2} className="resize-none border-[#d5dbd7] text-[14px]" />
-                        <Button onClick={() => send(replyText, p.id)} disabled={!replyText.trim() || posting} className="bg-[#FF6A2B] px-3 text-white hover:bg-[#f05d1d]" aria-label="Send reply"><Send className="h-4 w-4" /></Button>
+                      <div className="space-y-2">
+                        <div className="flex items-start gap-2">
+                          <Textarea autoFocus value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder={`Reply to ${p.author.firstName}...`} rows={2} className="resize-none border-[#d5dbd7] text-[14px]" />
+                          <Button onClick={() => send(replyText, p.id, replyFile)} disabled={(!replyText.trim() && !replyFile) || posting} className="bg-[#FF6A2B] px-3 text-white hover:bg-[#f05d1d]" aria-label="Send reply"><Send className="h-4 w-4" /></Button>
+                        </div>
+                        <FileAttach purpose="forum" value={replyFile} onChange={setReplyFile} disabled={posting} label="Attach a file to your reply" />
                       </div>
                     )}
                   </div>

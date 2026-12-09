@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, coursesTable, courseLessonsTable, courseEnrollmentsTable } from "@workspace/db";
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth, requireRole } from "../lib/auth";
+import { pathBelongsTo, cleanFileName, removeObjects } from "../lib/storage";
 
 const router = Router();
 
@@ -63,8 +64,12 @@ router.delete("/courses/:id", requireAuth, requireRole("admin", "super_admin"), 
 
 router.post("/courses/:id/lessons", requireAuth, requireRole("teacher", "admin", "super_admin"), async (req, res) => {
   try {
-    const { title, content, videoUrl, orderIndex } = req.body;
-    const [lesson] = await db.insert(courseLessonsTable).values({ courseId: Number(req.params.id), title, content, videoUrl, orderIndex: orderIndex ?? 0 }).returning();
+    const { title, content, videoUrl, orderIndex, fileUrl, fileName } = req.body;
+    if (fileUrl && !pathBelongsTo(fileUrl, "lesson", req.user!.userId)) { res.status(400).json({ error: "Invalid file" }); return; }
+    const [lesson] = await db.insert(courseLessonsTable).values({
+      courseId: Number(req.params.id), title, content, videoUrl, orderIndex: orderIndex ?? 0,
+      fileUrl: fileUrl || null, fileName: fileUrl ? cleanFileName(fileName) : null,
+    }).returning();
     res.status(201).json(lesson);
   } catch { res.status(500).json({ error: "Failed to create lesson" }); }
 });
@@ -79,7 +84,9 @@ router.put("/courses/:courseId/lessons/:lessonId", requireAuth, requireRole("tea
 
 router.delete("/courses/:courseId/lessons/:lessonId", requireAuth, requireRole("teacher", "admin", "super_admin"), async (req, res) => {
   try {
+    const lesson = await db.query.courseLessonsTable.findFirst({ where: eq(courseLessonsTable.id, Number(req.params.lessonId)) });
     await db.delete(courseLessonsTable).where(eq(courseLessonsTable.id, Number(req.params.lessonId)));
+    await removeObjects([lesson?.fileUrl]);
     res.json({ success: true });
   } catch { res.status(500).json({ error: "Failed to delete lesson" }); }
 });

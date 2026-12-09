@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, assignmentsTable, submissionsTable } from "@workspace/db";
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth, requireRole } from "../lib/auth";
+import { pathBelongsTo, cleanFileName } from "../lib/storage";
 
 const router = Router();
 
@@ -66,8 +67,11 @@ router.delete("/assignments/:id", requireAuth, requireRole("teacher", "admin", "
 
 router.get("/assignments/:id/submissions", requireAuth, async (req, res) => {
   try {
+    const assignmentId = Number(req.params.id);
     const submissions = await db.query.submissionsTable.findMany({
-      where: eq(submissionsTable.assignmentId, Number(req.params.id)),
+      where: req.user!.role === "student"
+        ? and(eq(submissionsTable.assignmentId, assignmentId), eq(submissionsTable.studentId, req.user!.userId))
+        : eq(submissionsTable.assignmentId, assignmentId),
       with: { student: true },
     });
     res.json(submissions.map((s) => ({
@@ -86,7 +90,15 @@ router.post("/assignments/:id/submit", requireAuth, async (req, res) => {
     const now = new Date();
     if (now < assignment.startDate) { res.status(400).json({ error: "Assignment not yet open" }); return; }
     if (now > assignment.dueDate) { res.status(400).json({ error: "Assignment is closed" }); return; }
-    const [submission] = await db.insert(submissionsTable).values({ assignmentId, studentId: req.user!.userId, content, fileUrl, fileName }).returning();
+    const hasText = typeof content === "string" && content.trim().length > 0;
+    if (fileUrl && !pathBelongsTo(fileUrl, "submission", req.user!.userId)) { res.status(400).json({ error: "Invalid file" }); return; }
+    if (!hasText && !fileUrl) { res.status(400).json({ error: "Add an answer or attach a file" }); return; }
+    const already = await db.query.submissionsTable.findFirst({ where: and(eq(submissionsTable.assignmentId, assignmentId), eq(submissionsTable.studentId, req.user!.userId)) });
+    if (already) { res.status(409).json({ error: "You have already submitted this" }); return; }
+    const [submission] = await db.insert(submissionsTable).values({
+      assignmentId, studentId: req.user!.userId, content: hasText ? content : null,
+      fileUrl: fileUrl || null, fileName: fileUrl ? cleanFileName(fileName) : null,
+    }).returning();
     res.status(201).json(submission);
   } catch { res.status(500).json({ error: "Failed to submit" }); }
 });
