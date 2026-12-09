@@ -1,6 +1,10 @@
+import { appBaseUrl } from "./accounts";
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function layout(opts: { heading: string; intro: string; body?: string; button?: { label: string; url: string }; footer?: string }) {
+  const base = appBaseUrl();
+  const logo = base ? `${base}/email-logo.png` : null;
   const button = opts.button
     ? `<p style="margin:28px 0"><a href="${esc(opts.button.url)}" style="background:#FF6A2B;color:#ffffff;text-decoration:none;font-weight:600;padding:13px 26px;border-radius:8px;display:inline-block">${esc(opts.button.label)}</a></p>
        <p style="font-size:13px;color:#5d6b64;margin:0 0 4px">If the button does not work, copy this link into your browser:</p>
@@ -9,7 +13,10 @@ function layout(opts: { heading: string; intro: string; body?: string; button?: 
   return `<!doctype html><html><body style="margin:0;background:#f5f6f4;font-family:Arial,Helvetica,sans-serif;color:#0f1f18">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f4;padding:24px 12px"><tr><td align="center">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden">
-<tr><td style="background:#0c3b2e;padding:22px 28px;color:#ffffff;font-size:15px;font-weight:600">Niger Delta Institute of Digital Technology</td></tr>
+<tr><td bgcolor="#0c3b2e" style="background:#0c3b2e;padding:24px 28px">
+${logo ? `<img src="${esc(logo)}" alt="Niger Delta Innovate" width="110" height="44" style="display:block;border:0;width:110px;height:44px;color:#ffffff;font-size:16px;font-weight:700">` : `<div style="color:#ffffff;font-size:18px;font-weight:700">Niger Delta Innovate</div>`}
+<div style="margin-top:12px;color:#c9d6cf;font-size:13px;letter-spacing:.02em">Niger Delta Institute of Digital Technology</div>
+</td></tr>
 <tr><td style="padding:30px 28px;font-size:15px;line-height:1.6">
 <h1 style="font-size:22px;margin:0 0 14px">${esc(opts.heading)}</h1>
 <p style="margin:0 0 12px">${opts.intro}</p>${opts.body ?? ""}${button}
