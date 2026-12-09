@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Route, Switch } from "wouter";
 import { AuthProvider } from "./auth-context";
 import { PortalLayout, ProtectedRoute } from "./components/portal-layout";
-import { LoginPage, RegisterPage } from "./pages/login";
+import { LoginPage, ForgotPasswordPage, SetPasswordPage } from "./pages/login";
 import { DashboardPage } from "./pages/dashboard";
 import { CoursesPage, CourseDetailPage } from "./pages/courses";
 import { AssignmentsPage, AssignmentDetailPage } from "./pages/assignments";
@@ -14,7 +14,8 @@ function PortalRoutes() {
   return (
     <Switch>
       <Route path="/portal/login" component={LoginPage} />
-      <Route path="/portal/register" component={RegisterPage} />
+      <Route path="/portal/forgot-password" component={ForgotPasswordPage} />
+      <Route path="/portal/set-password" component={SetPasswordPage} />
       <Route path="/portal">
         <ProtectedRoute><PortalLayout><DashboardPage /></PortalLayout></ProtectedRoute>
       </Route>

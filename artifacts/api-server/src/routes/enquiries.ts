@@ -1,14 +1,38 @@
 import { Router, type IRouter } from "express";
-import { db, enquiriesTable, insertEnquirySchema } from "@workspace/db";
-import { Resend } from "resend";
+import { db, enquiriesTable, insertEnquirySchema, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { sendMail } from "../lib/mailer";
+import { studentWelcomeEmail } from "../lib/email-templates";
+import { normalizeEmail, isEmail, splitName, generatePassword, createUser, loginUrl, newStudentsInLastHour } from "../lib/accounts";
 
 const router: IRouter = Router();
 
 const NOTIFY_EMAIL = "info@nigerdeltainnovate.org";
+const MAX_NEW_STUDENTS_PER_HOUR = 40;
 
-function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY;
-  return key ? new Resend(key) : null;
+type AccountOutcome = "created and login details emailed" | "already had an account" | "not created: too many applications this hour" | "not created: login email could not be sent";
+
+async function createStudentFromApplication(name: string, rawEmail: string): Promise<AccountOutcome | null> {
+  const email = normalizeEmail(rawEmail);
+  if (!isEmail(email)) return null;
+
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
+  if (existing) return "already had an account";
+  if ((await newStudentsInLastHour()) >= MAX_NEW_STUDENTS_PER_HOUR) return "not created: too many applications this hour";
+
+  const url = loginUrl();
+  const { firstName, lastName } = splitName(name);
+  const password = generatePassword();
+  const user = await createUser({ email, firstName, lastName, role: "student", password });
+
+  const mail = url ? studentWelcomeEmail({ firstName, email, password, loginUrl: url }) : null;
+  const sent = mail ? await sendMail({ to: email, subject: mail.subject, html: mail.html, text: mail.text }) : { ok: false, error: "APP_URL is not set" };
+  if (!sent.ok) {
+    console.error("Student login email failed:", sent.error);
+    await db.delete(usersTable).where(eq(usersTable.id, user.id));
+    return "not created: login email could not be sent";
+  }
+  return "created and login details emailed";
 }
 
 router.post("/enquiries", async (req, res) => {
@@ -21,42 +45,32 @@ router.post("/enquiries", async (req, res) => {
   const data = parsed.data;
   const [enquiry] = await db.insert(enquiriesTable).values(data).returning();
 
-  const resend = getResend();
-  if (resend) {
-    const isAdmissions = data.type === "admissions";
-    const subject = isAdmissions
-      ? `New enquiry: ${data.name} · ${data.programme ?? "Undecided"}`
-      : `Diploma interest: ${data.name} · ${data.field ?? "Undecided"}`;
-
-    const lines = [
-      `Name: ${data.name}`,
-      `Email: ${data.email}`,
-      `Phone / WhatsApp: ${data.phone}`,
-    ];
-
-    if (isAdmissions) {
-      lines.push(
-        `Programme: ${data.programme ?? "—"}`,
-        `Mode of study: ${data.mode ?? "—"}`,
-        `Location: ${data.location ?? "—"}`,
-        `Note: ${data.note ?? "—"}`,
-      );
-    } else {
-      lines.push(
-        `Field: ${data.field ?? "—"}`,
-        `Current position: ${data.status ?? "—"}`,
-      );
-    }
-
-    const fromAddress = process.env.RESEND_FROM_EMAIL ?? "NDI Registry <onboarding@resend.dev>";
-
-    await resend.emails.send({
-      from: fromAddress,
-      to: NOTIFY_EMAIL,
-      subject,
-      text: lines.join("\n"),
-    });
+  const isAdmissions = data.type === "admissions";
+  let account: AccountOutcome | null = null;
+  if (isAdmissions) {
+    try { account = await createStudentFromApplication(data.name, data.email); }
+    catch (err) { console.error("Could not create the student account:", err); }
   }
+
+  const subject = isAdmissions
+    ? `New enquiry: ${data.name} · ${data.programme ?? "Undecided"}`
+    : `Diploma interest: ${data.name} · ${data.field ?? "Undecided"}`;
+
+  const lines = [`Name: ${data.name}`, `Email: ${data.email}`, `Phone / WhatsApp: ${data.phone}`];
+  if (isAdmissions) {
+    lines.push(
+      `Programme: ${data.programme ?? "—"}`,
+      `Mode of study: ${data.mode ?? "—"}`,
+      `Location: ${data.location ?? "—"}`,
+      `Note: ${data.note ?? "—"}`,
+      `Portal account: ${account ?? "not created"}`,
+    );
+  } else {
+    lines.push(`Field: ${data.field ?? "—"}`, `Current position: ${data.status ?? "—"}`);
+  }
+
+  const notified = await sendMail({ to: NOTIFY_EMAIL, subject, html: `<pre style="font-family:Arial,sans-serif;font-size:14px">${lines.join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`, text: lines.join("\n") });
+  if (!notified.ok) console.error("Registry notification failed:", notified.error);
 
   res.status(201).json(enquiry);
 });

@@ -1,12 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, useEffect, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "../auth-context";
-import { Eye, EyeOff, ArrowRight, Mail, Lock, User, AlertCircle, CheckCircle2 } from "lucide-react";
+import { useAuth, apiFetch } from "../auth-context";
+import { Eye, EyeOff, ArrowRight, Mail, Lock, AlertCircle, CheckCircle2, MailCheck } from "lucide-react";
 import ndiLogoDark from "@assets/ndi_logo_1788802126831.jpeg";
 import ndiLogoWhite from "@assets/ndi-logo-white.png";
 
 const LOGIN_IMAGE = "https://images.unsplash.com/photo-1624670319970-37aa780d4874?w=1600&q=80";
-const REGISTER_IMAGE = "https://images.unsplash.com/photo-1581090700227-1e37b190418e?w=1600&q=80";
 
 const highlights = [
   "Live classes with chat and automatic recordings",
@@ -133,68 +132,120 @@ export function LoginPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorBox message={error} />
         <Field label="Email address" id="email" type="email" icon={Mail} value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" />
-        <Field label="Password" id="password" type={showPw ? "text" : "password"} icon={Lock} value={password} onChange={setPassword}
-          placeholder="Enter your password" autoComplete="current-password" trailing={<PasswordToggle shown={showPw} onToggle={() => setShowPw(!showPw)} />} />
+        <div>
+          <Field label="Password" id="password" type={showPw ? "text" : "password"} icon={Lock} value={password} onChange={setPassword}
+            placeholder="Enter your password" autoComplete="current-password" trailing={<PasswordToggle shown={showPw} onToggle={() => setShowPw(!showPw)} />} />
+          <div className="mt-2 text-right">
+            <Link href="/portal/forgot-password" className="text-[13px] font-medium text-[#FF6A2B] hover:underline">Forgot password?</Link>
+          </div>
+        </div>
         <div className="pt-1"><SubmitButton loading={loading} idle="Sign in" busy="Signing in..." /></div>
       </form>
 
-      <p className="mt-8 text-center text-[13.5px] text-[#5d6b64]">
-        New to the portal?{" "}
-        <Link href="/portal/register" className="font-semibold text-[#FF6A2B] hover:underline">Create an account</Link>
-      </p>
+      <div className="mt-8 rounded-xl bg-[#f5f6f4] p-4 text-[13px] leading-relaxed text-[#5d6b64]">
+        <p><span className="font-semibold text-[#0f1f18]">Students:</span> your login details are emailed to you when you apply. Not applied yet? <a href="/admissions#apply" className="font-semibold text-[#FF6A2B] hover:underline">Register your interest</a>.</p>
+        <p className="mt-2"><span className="font-semibold text-[#0f1f18]">Teachers and admins:</span> check your email for the invitation to create your password.</p>
+      </div>
     </AuthShell>
   );
 }
 
-export function RegisterPage() {
-  const [, navigate] = useLocation();
-  const { register } = useAuth();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (!firstName || !lastName || !email || !password || !confirmPassword) { setError("All fields are required."); return; }
-    if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match."); return; }
+    if (!email.trim()) { setError("Please enter your email address."); return; }
     setLoading(true);
-    try {
-      await register({ email, password, firstName, lastName, role: "student" });
-      navigate("/portal");
-    } catch (err: any) {
-      setError(err.message || "Registration failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    try { await apiFetch("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }); setSent(true); }
+    catch (err: any) { setError(err.message || "Something went wrong. Please try again."); }
+    setLoading(false);
   }
 
   return (
-    <AuthShell image={REGISTER_IMAGE} title="Create your account" subtitle="Join the portal and start learning today.">
+    <AuthShell image={LOGIN_IMAGE} title={sent ? "Check your email" : "Forgot your password?"} subtitle={sent ? "" : "Enter your email and we will send you a link to set a new password."}>
+      {sent ? (
+        <div className="space-y-5">
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-[14px] text-emerald-800">
+            <MailCheck className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>If an account exists for <strong>{email}</strong>, we have sent a link to set a new password. It works for 2 hours. Check your spam folder if you do not see it.</p>
+          </div>
+          <Link href="/portal/login" className="block text-center text-[13.5px] font-semibold text-[#FF6A2B] hover:underline">&larr; Back to sign in</Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <ErrorBox message={error} />
+          <Field label="Email address" id="forgotEmail" type="email" icon={Mail} value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" />
+          <div className="pt-1"><SubmitButton loading={loading} idle="Send reset link" busy="Sending..." /></div>
+          <p className="pt-2 text-center text-[13.5px]"><Link href="/portal/login" className="font-semibold text-[#FF6A2B] hover:underline">&larr; Back to sign in</Link></p>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
+
+export function SetPasswordPage() {
+  const [, navigate] = useLocation();
+  const { loginWithToken } = useAuth();
+  const token = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("token") ?? "" : "";
+  const [state, setState] = useState<"checking" | "ready" | "invalid">("checking");
+  const [info, setInfo] = useState<{ firstName: string; email: string; purpose: string } | null>(null);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!token) { setState("invalid"); return; }
+    apiFetch("/auth/password-token/check", { method: "POST", body: JSON.stringify({ token }) })
+      .then((d) => { setInfo(d); setState("ready"); })
+      .catch(() => setState("invalid"));
+  }, [token]);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (password.length < 8) { setError("Your password must be at least 8 characters."); return; }
+    if (password !== confirm) { setError("The two passwords do not match."); return; }
+    setLoading(true);
+    try {
+      const data = await apiFetch("/auth/set-password", { method: "POST", body: JSON.stringify({ token, password }) });
+      loginWithToken(data.token, data.user);
+      navigate("/portal");
+    } catch (err: any) { setError(err.message || "Could not set your password. Please try again."); }
+    setLoading(false);
+  }
+
+  if (state === "checking") {
+    return <AuthShell image={LOGIN_IMAGE} title="One moment" subtitle="Checking your link..."><div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#FF6A2B] border-t-transparent" /></AuthShell>;
+  }
+
+  if (state === "invalid") {
+    return (
+      <AuthShell image={LOGIN_IMAGE} title="This link has expired" subtitle="Password links can only be used once and stop working after a while.">
+        <div className="space-y-4">
+          <Link href="/portal/forgot-password" className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#FF6A2B] text-[14px] font-semibold text-white hover:bg-[#f05d1d]">Request a new link <ArrowRight size={16} /></Link>
+          <p className="text-center text-[13.5px]"><Link href="/portal/login" className="font-semibold text-[#FF6A2B] hover:underline">&larr; Back to sign in</Link></p>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell image={LOGIN_IMAGE} title={info?.purpose === "invite" ? `Welcome, ${info.firstName}` : "Choose a new password"} subtitle={info ? `Create a password for ${info.email}.` : ""}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorBox message={error} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="First name" id="firstName" icon={User} value={firstName} onChange={setFirstName} placeholder="Amara" autoComplete="given-name" />
-          <Field label="Last name" id="lastName" icon={User} value={lastName} onChange={setLastName} placeholder="Okafor" autoComplete="family-name" />
-        </div>
-        <Field label="Email address" id="regEmail" type="email" icon={Mail} value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" />
-        <Field label="Password" id="regPassword" type={showPw ? "text" : "password"} icon={Lock} value={password} onChange={setPassword}
-          placeholder="At least 6 characters" autoComplete="new-password" trailing={<PasswordToggle shown={showPw} onToggle={() => setShowPw(!showPw)} />} />
-        <Field label="Confirm password" id="confirmPassword" type={showPw ? "text" : "password"} icon={Lock} value={confirmPassword} onChange={setConfirmPassword}
-          placeholder="Re-enter your password" autoComplete="new-password" />
-        <div className="pt-1"><SubmitButton loading={loading} idle="Create account" busy="Creating account..." /></div>
+        <Field label="New password" id="newPassword" type={showPw ? "text" : "password"} icon={Lock} value={password} onChange={setPassword}
+          placeholder="At least 8 characters" autoComplete="new-password" trailing={<PasswordToggle shown={showPw} onToggle={() => setShowPw(!showPw)} />} />
+        <Field label="Confirm password" id="confirmNewPassword" type={showPw ? "text" : "password"} icon={Lock} value={confirm} onChange={setConfirm}
+          placeholder="Type it again" autoComplete="new-password" />
+        <div className="pt-1"><SubmitButton loading={loading} idle="Save password and sign in" busy="Saving..." /></div>
       </form>
-
-      <p className="mt-8 text-center text-[13.5px] text-[#5d6b64]">
-        Already have an account?{" "}
-        <Link href="/portal/login" className="font-semibold text-[#FF6A2B] hover:underline">Sign in</Link>
-      </p>
     </AuthShell>
   );
 }

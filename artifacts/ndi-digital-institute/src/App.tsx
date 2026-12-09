@@ -544,7 +544,7 @@ function AdmissionsPage() {
 
     <section className="section tinted" ref={s3}><div className="wrap grid-2"><div className="reveal-left"><h2>Selection criteria.</h2><p>If applications exceed places, selection is transparent.</p><div className="weights" style={{ marginTop: '2rem' }}>{selectionWeights.map((w) => <div className="w" key={w.label}><span className="lab">{w.label}</span><div className="track"><div className="fill" style={{ width: `${w.pct}%` }} /></div><span className="val">{w.pct}%</span></div>)}</div><p className="meta" style={{ marginTop: '1rem' }}>Reserved seats: at least 50% women (40% floor), 30% rural and riverine communities, 5% applicants with a disability, 25% articulation from clubs and partner schools.</p></div><div className="reveal-right"><h2>Study modes and fees.</h2><Facts items={[['Full-time', 'Blended. Suits school leavers and full-time students.'], ['Evening and weekend', 'For learners already in work.'], ['Hub cohort', 'For learners outside Port Harcourt, at an approved learning hub.'], ['Distance', 'With residency blocks, for learners with no hub in reach.']]} /><p className="meta">Tuition is priced per credit unit within a band. At least 25% of seats in each intake are funded. A minimum of 75% attendance is required. Programmes require a minimum-viable cohort to run; if a cohort does not form, applicants receive a full refund.</p></div></div></section>
 
-    <section className="section tinted" id="apply" ref={s4}><div className="wrap form-shell"><div className="reveal-left"><h2>Register your interest.</h2><p>Send your details and Registry will confirm receipt within two working days. Nothing here commits you to anything.</p></div><div className="reveal-right"><EnquiryForm /></div></div></section>
+    <section className="section tinted" id="apply" ref={s4}><div className="wrap form-shell"><div className="reveal-left"><h2>Register your interest.</h2><p>Send your details and Registry will confirm receipt within two working days. We will also email you a student portal login. Nothing here commits you to anything.</p></div><div className="reveal-right"><EnquiryForm /></div></div></section>
   </PageFrame>;
 }
 
@@ -561,7 +561,7 @@ function EnquiryForm() {
     try {
       const res = await fetch('/api/enquiries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'admissions', name, email, phone, programme: form.get('programme'), mode: form.get('mode'), location: form.get('location') || null, note: form.get('note') || null }) });
       if (!res.ok) throw new Error('Submission failed');
-      setMessage('Your details have been sent to Registry. We will confirm receipt within two working days.');
+      setMessage('Your details have been sent to Registry. If you are new, we have emailed your student portal login details to you. We will confirm receipt within two working days.');
       e.currentTarget.reset();
     } catch { setError('Something went wrong. Please try again or email us directly.'); }
     finally { setSubmitting(false); }

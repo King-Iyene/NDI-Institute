@@ -1,9 +1,9 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { Link, useLocation, Redirect } from "wouter";
-import { useAuth } from "../auth-context";
+import { useAuth, apiFetch } from "../auth-context";
 import {
   LayoutDashboard, BookOpen, ClipboardList, Video, MessageSquare,
-  Users, LogOut, Menu, Bell, ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen,
+  Users, LogOut, Menu, Bell, ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen, KeyRound,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,9 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import ndiLogoWhite from "@assets/ndi-logo-white.png";
 
 type Role = "student" | "teacher" | "admin" | "super_admin";
@@ -121,10 +124,58 @@ function SidebarContent({ role, currentPath, user, onNavigate, onLogout, collaps
   );
 }
 
+function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { user, token } = useAuth();
+  const [form, setForm] = useState({ current: "", next: "", confirm: "" });
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  function close(o: boolean) {
+    onOpenChange(o);
+    if (!o) { setForm({ current: "", next: "", confirm: "" }); setError(""); setDone(false); }
+  }
+
+  async function submit() {
+    setError("");
+    if (form.next.length < 8) { setError("Your new password must be at least 8 characters."); return; }
+    if (form.next !== form.confirm) { setError("The new passwords do not match."); return; }
+    setSaving(true);
+    try {
+      await apiFetch(`/users/${user!.id}/password`, { method: "PUT", token: token!, body: JSON.stringify({ currentPassword: form.current, newPassword: form.next }) });
+      setDone(true);
+    } catch (err: any) { setError(err.message || "Could not change your password."); }
+    setSaving(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent>
+        <DialogHeader><DialogTitle className="text-[18px]">{done ? "Password changed" : "Change your password"}</DialogTitle></DialogHeader>
+        {done ? (
+          <div className="space-y-4">
+            <p className="text-[14px] text-[#34423b]">Your password has been updated. Use it the next time you sign in.</p>
+            <Button onClick={() => close(false)} className="h-11 w-full bg-[#0c3b2e] text-white hover:bg-[#0a3026]">Done</Button>
+          </div>
+        ) : (
+          <div className="mt-2 space-y-4">
+            <div className="space-y-1.5"><Label>Current password</Label><Input type="password" autoComplete="current-password" value={form.current} onChange={(e) => setForm((f) => ({ ...f, current: e.target.value }))} /></div>
+            <div className="space-y-1.5"><Label>New password</Label><Input type="password" autoComplete="new-password" value={form.next} onChange={(e) => setForm((f) => ({ ...f, next: e.target.value }))} placeholder="At least 8 characters" /></div>
+            <div className="space-y-1.5"><Label>Confirm new password</Label><Input type="password" autoComplete="new-password" value={form.confirm} onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))} /></div>
+            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{error}</p>}
+            <Button onClick={submit} disabled={saving || !form.current || !form.next} className="h-11 w-full bg-[#FF6A2B] text-white hover:bg-[#f05d1d]">{saving ? "Saving..." : "Change password"}</Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function PortalLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem("ndi_sidebar_collapsed") === "1"; } catch { return false; }
   });
@@ -194,6 +245,9 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                   <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                 </div>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setPwOpen(true)} className="cursor-pointer">
+                  <KeyRound size={14} className="mr-2" /> Change password
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={logout} className="cursor-pointer text-red-600 focus:text-red-600">
                   <LogOut size={14} className="mr-2" /> Log out
                 </DropdownMenuItem>
@@ -202,6 +256,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
+        <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1200px] p-4 sm:p-6 lg:p-8">{children}</div>
         </main>

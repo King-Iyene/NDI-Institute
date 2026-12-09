@@ -16,7 +16,7 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: { email: string; password: string; firstName: string; lastName: string; role?: string }) => Promise<void>;
+  loginWithToken: (token: string, user: User) => void;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -64,10 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem("ndi_token", data.token); } catch {}
   };
 
-  const register = async (vals: { email: string; password: string; firstName: string; lastName: string; role?: string }) => {
-    const data = await apiFetch("/auth/register", { method: "POST", body: JSON.stringify(vals) });
-    setToken(data.token); setUser(data.user);
-    try { localStorage.setItem("ndi_token", data.token); } catch {}
+  const loginWithToken = (newToken: string, newUser: User) => {
+    setToken(newToken); setUser(newUser);
+    try { localStorage.setItem("ndi_token", newToken); } catch {}
   };
 
   const logout = () => {
@@ -75,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { localStorage.removeItem("ndi_token"); } catch {}
   };
 
-  return <AuthContext.Provider value={{ user, token, loading, login, register, logout, refreshUser }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, token, loading, login, loginWithToken, logout, refreshUser }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
