@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpen, Plus, Users, Trash2, Video, ChevronLeft, ChevronDown, Search, PlayCircle, ClipboardList, FileQuestion, Layers, Clock } from "lucide-react";
-import { PageHeader, EmptyState, LoadingBlock, courseGradient, initials, fmtDay, statusOf, StatusPill, timeLabel } from "../components/shared";
+import { PageHeader, EmptyState, LoadingBlock, courseGradient, initials, fmtDay, statusOf, StatusPill, timeLabel, embedUrl } from "../components/shared";
 import { AssignmentFormDialog } from "../components/assignment-form";
 
 interface Course {
@@ -158,16 +158,6 @@ export function CoursesPage() {
       )}
     </div>
   );
-}
-
-function embedUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes("youtube.com") && u.searchParams.get("v")) return `https://www.youtube.com/embed/${u.searchParams.get("v")}`;
-    if (u.hostname === "youtu.be") return `https://www.youtube.com/embed${u.pathname}`;
-    if (u.hostname.includes("vimeo.com")) return `https://player.vimeo.com/video${u.pathname}`;
-  } catch {}
-  return null;
 }
 
 export function CourseDetailPage() {

@@ -98,3 +98,44 @@ export function StatusPill({ status }: { status: AssignmentStatusKey }) {
   const st = statusStyle[status];
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ring-1 ring-inset ${st.pill}`}>{st.label}</span>;
 }
+
+export function embedUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("youtube.com") && u.searchParams.get("v")) return `https://www.youtube.com/embed/${u.searchParams.get("v")}`;
+    if (u.hostname === "youtu.be") return `https://www.youtube.com/embed${u.pathname}`;
+    if (u.hostname.includes("vimeo.com")) return `https://player.vimeo.com/video${u.pathname}`;
+    if (u.hostname === "drive.google.com") {
+      const m = u.pathname.match(/\/file\/d\/([^/]+)/);
+      if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    }
+  } catch {}
+  return null;
+}
+
+export function isDirectVideo(url: string) {
+  return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url);
+}
+
+export interface StaffCourse { id: number; title: string }
+
+export function selectClass() {
+  return "h-10 w-full rounded-md border border-[#d5dbd7] bg-white px-3 text-sm outline-none focus:border-[#FF6A2B] focus:ring-4 focus:ring-[#FF6A2B]/10";
+}
+
+export function toLocalInput(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function ago(iso: string) {
+  const ms = Date.now() - new Date(iso).getTime();
+  const mins = Math.round(ms / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return fmtDay(iso);
+}

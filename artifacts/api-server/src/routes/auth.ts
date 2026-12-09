@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { signToken, requireAuth } from "../lib/auth";
+import { signToken, requireAuth, optionalAuth } from "../lib/auth";
 
 const router = Router();
 
@@ -13,6 +13,23 @@ router.post("/auth/register", async (req, res) => {
       res.status(400).json({ error: "All fields are required" });
       return;
     }
+    if (typeof password !== "string" || password.length < 6) {
+      res.status(400).json({ error: "Password must be at least 6 characters" });
+      return;
+    }
+    let assignedRole: "student" | "teacher" | "admin" | "super_admin" = "student";
+    if (role && role !== "student") {
+      const caller = optionalAuth(req);
+      if (!["teacher", "admin", "super_admin"].includes(role)) {
+        res.status(400).json({ error: "Invalid role" });
+        return;
+      }
+      if (!caller || !["admin", "super_admin"].includes(caller.role) || (role === "super_admin" && caller.role !== "super_admin")) {
+        res.status(403).json({ error: "You are not allowed to assign that role" });
+        return;
+      }
+      assignedRole = role;
+    }
     const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
     if (existing.length > 0) {
       res.status(409).json({ error: "Email already registered" });
@@ -21,7 +38,7 @@ router.post("/auth/register", async (req, res) => {
     const hashed = await bcrypt.hash(password, 10);
     const [user] = await db.insert(usersTable).values({
       email, password: hashed, firstName, lastName,
-      role: role || "student",
+      role: assignedRole,
     }).returning();
     const token = signToken({ userId: user.id, email: user.email, role: user.role });
     res.status(201).json({ token, user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, avatar: user.avatar } });

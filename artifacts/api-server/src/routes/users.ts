@@ -60,6 +60,16 @@ router.put("/users/:id/password", requireAuth, async (req, res) => {
       res.status(403).json({ error: "Cannot change this password" }); return;
     }
     const { currentPassword, newPassword } = req.body;
+    if (typeof newPassword !== "string" || newPassword.length < 6) {
+      res.status(400).json({ error: "Password must be at least 6 characters" }); return;
+    }
+    if (req.user!.userId !== targetId) {
+      const [target] = await db.select().from(usersTable).where(eq(usersTable.id, targetId)).limit(1);
+      if (!target) { res.status(404).json({ error: "User not found" }); return; }
+      if (["admin", "super_admin"].includes(target.role) && req.user!.role !== "super_admin") {
+        res.status(403).json({ error: "Only a super admin can change an admin's password" }); return;
+      }
+    }
     if (req.user!.userId === targetId) {
       const [user] = await db.select().from(usersTable).where(eq(usersTable.id, targetId)).limit(1);
       const valid = await bcrypt.compare(currentPassword, user.password);
