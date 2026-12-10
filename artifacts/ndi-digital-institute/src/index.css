@@ -61,15 +61,15 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-button:not(.portal *), input:not(.portal *), select:not(.portal *), textarea:not(.portal *) { font: inherit; }
+button:where(:not(.portal *)), input:where(:not(.portal *)), select:where(:not(.portal *)), textarea:where(:not(.portal *)) { font: inherit; }
 button { cursor: pointer; }
-a:not(.portal *) { color: inherit; text-underline-offset: 3px; }
+a:where(:not(.portal *)) { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-h1:not(.portal *), h2:not(.portal *), h3:not(.portal *), h4:not(.portal *) { font-family: var(--display); font-weight: 600; letter-spacing: -.022em; line-height: 1.04; margin: 0; text-wrap: balance; color: var(--fg); }
-h1:not(.portal *) { font-size: clamp(42px, 7.3vw, 88px); }
-h2:not(.portal *) { font-size: clamp(28px, 4.1vw, 50px); }
-h3:not(.portal *) { font-size: 22px; }
-p:not(.portal *) { margin: 0; }
+h1:where(:not(.portal *)), h2:where(:not(.portal *)), h3:where(:not(.portal *)), h4:where(:not(.portal *)) { font-family: var(--display); font-weight: 600; letter-spacing: -.022em; line-height: 1.04; margin: 0; text-wrap: balance; color: var(--fg); }
+h1:where(:not(.portal *)) { font-size: clamp(42px, 7.3vw, 88px); }
+h2:where(:not(.portal *)) { font-size: clamp(28px, 4.1vw, 50px); }
+h3:where(:not(.portal *)) { font-size: 22px; }
+p:where(:not(.portal *)) { margin: 0; }
 
 /* ── Layout ── */
 .site-shell { min-height: 100dvh; }
@@ -437,11 +437,11 @@ p:not(.portal *) { margin: 0; }
 
 /* ── Table ── */
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); }
-table:not(.portal *) { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15.5px; }
-th:not(.portal *), td:not(.portal *) { text-align: left; padding: 15px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
-thead th:not(.portal *) { font-family: var(--mono-font); font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); font-weight: 400; background: var(--surface); }
-tbody tr:last-child td:not(.portal *) { border-bottom: 0; }
-td:first-child:not(.portal *) { font-family: var(--display); font-weight: 600; font-size: 15px; white-space: nowrap; }
+table:where(:not(.portal *)) { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15.5px; }
+th:where(:not(.portal *)), td:where(:not(.portal *)) { text-align: left; padding: 15px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th:where(:not(.portal *)) { font-family: var(--mono-font); font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); font-weight: 400; background: var(--surface); }
+tbody tr:last-child td:where(:not(.portal *)) { border-bottom: 0; }
+td:first-child:where(:not(.portal *)) { font-family: var(--display); font-weight: 600; font-size: 15px; white-space: nowrap; }
 td .sub { display: block; font-family: var(--body-font); font-weight: 400; font-size: 14.5px; color: var(--muted); white-space: normal; margin-top: 3px; }
 .status-open { color: var(--ok); font-family: var(--display); font-weight: 600; font-size: 14px; }
 .status-later { color: var(--muted); font-family: var(--display); font-weight: 500; font-size: 14px; }
@@ -543,6 +543,8 @@ td .sub { display: block; font-family: var(--body-font); font-weight: 400; font-
   z-index: 1;
 }
 .page-hero.img-section .wrap { z-index: 2; }
+.page-hero.img-section .lede { color: rgba(242,239,231,.94); text-shadow: 0 1px 14px rgba(7,20,15,.55); }
+.page-hero.img-section .lede .btn { text-shadow: none; }
 .overlay { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(7,20,15,.7) 0%, rgba(7,20,15,.5) 50%, rgba(12,59,46,.35) 100%); z-index: 1; }
 
 /* ── Animations ── */
