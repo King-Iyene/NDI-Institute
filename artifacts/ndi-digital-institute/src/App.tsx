@@ -623,6 +623,12 @@ function ContactPage() {
 
 function Router() {
   const [location] = useLocation();
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
+    if (fbq && !location.startsWith('/portal')) fbq('track', 'PageView');
+  }, [location]);
   if (location.startsWith('/portal')) return <PortalApp />;
   return <ErrorBoundary resetKey={location}><Switch><Route path="/" component={HomePage} /><Route path="/programmes" component={ProgrammesPage} /><Route path="/admissions" component={AdmissionsPage} /><Route path="/fees" component={FeesPage} /><Route path="/diploma" component={DiplomaPage} /><Route path="/about" component={AboutPage} /><Route path="/contact" component={ContactPage} /><Route component={NotFound} /></Switch></ErrorBoundary>;
 }
