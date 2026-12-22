@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { HealthCheckResponse } from "@workspace/api-zod";
 import { pool } from "@workspace/db";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
@@ -9,21 +10,16 @@ router.get("/healthz", (_req, res) => {
   res.json(data);
 });
 
+// Public endpoint: answers only whether the database check passed. Details go to the server log,
+// never into the response.
 router.get("/healthz/db", async (_req, res) => {
-  let host: string | null = null;
-  let port: string | null = null;
   try {
-    const u = new URL(process.env.DATABASE_URL || "");
-    host = u.hostname;
-    port = u.port || "5432";
-  } catch {}
-  const env = { databaseHost: host, databasePort: port, hasJwtSecret: !!process.env.JWT_SECRET };
-  try {
-    const r = await pool.query("select count(*)::int as users from users");
-    res.json({ ok: true, ...env, users: r.rows[0].users });
+    await pool.query("select 1 from users limit 1");
+    res.json({ ok: true });
   } catch (err: any) {
     const message = String(err?.message || err).replace(/postgres(ql)?:\/\/\S+/gi, "[url]");
-    res.status(500).json({ ok: false, ...env, code: err?.code ?? null, message });
+    logger.error({ code: err?.code ?? null, message }, "Database health check failed");
+    res.status(500).json({ ok: false });
   }
 });
 
